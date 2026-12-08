@@ -69,6 +69,10 @@ const translations = {
     },
     auth: {
       welcome: 'Xush kelibsiz',
+      subtitle: "Kimyo savollarini birga yechamiz",
+      orEmail: 'yoki email orqali',
+      show: "Ko'rsatish",
+      hide: 'Yashirish',
       createAccount: 'Hisob yaratish',
       login: 'Kirish',
       register: "Ro'yxatdan o'tish",
@@ -597,6 +601,10 @@ const translations = {
     },
     auth: {
       welcome: 'Добро пожаловать',
+      subtitle: 'Решаем задачи по химии вместе',
+      orEmail: 'или через email',
+      show: 'Показать',
+      hide: 'Скрыть',
       createAccount: 'Создать аккаунт',
       login: 'Войти',
       register: 'Регистрация',
@@ -1125,6 +1133,10 @@ const translations = {
     },
     auth: {
       welcome: 'Welcome',
+      subtitle: 'Solve chemistry questions together',
+      orEmail: 'or with email',
+      show: 'Show',
+      hide: 'Hide',
       createAccount: 'Create account',
       login: 'Log in',
       register: 'Sign up',

@@ -3,9 +3,28 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import BrandMark from './BrandMark';
 
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+
+function loadGoogleScript() {
+  if (window.google?.accounts?.id) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const existing = document.getElementById('google-gsi');
+    if (existing) { existing.addEventListener('load', resolve); existing.addEventListener('error', reject); return; }
+    const script = document.createElement('script');
+    script.id = 'google-gsi';
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.onload = resolve;
+    script.onerror = reject;
+    document.head.appendChild(script);
+  });
+}
+
 export default function AuthModal({ onClose, onSuccess }) {
-  const { login, register } = useAuth();
-  const { t } = useLanguage();
+  const { login, register, loginWithGoogle } = useAuth();
+  const { t, language } = useLanguage();
+  const [showPassword, setShowPassword] = useState(false);
+  const googleRef = useRef(null);
   const [mode, setMode]     = useState('login');
   const [busy, setBusy]     = useState(false);
   const [error, setError]   = useState('');
@@ -19,6 +38,36 @@ export default function AuthModal({ onClose, onSuccess }) {
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
   }, [onClose]);
+
+  useEffect(() => {
+    if (!GOOGLE_CLIENT_ID) return undefined;
+    let cancelled = false;
+    loadGoogleScript().then(() => {
+      if (cancelled || !googleRef.current) return;
+      window.google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: async ({ credential }) => {
+          setError('');
+          setBusy(true);
+          try {
+            await loginWithGoogle(credential);
+            onSuccess?.();
+            onClose();
+          } catch (err) {
+            setError(err.message);
+          } finally {
+            setBusy(false);
+          }
+        },
+      });
+      googleRef.current.innerHTML = '';
+      window.google.accounts.id.renderButton(googleRef.current, {
+        type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with',
+        width: Math.min(googleRef.current.offsetWidth || 320, 400), locale: language,
+      });
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [language, loginWithGoogle, onClose, onSuccess]);
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
@@ -48,8 +97,18 @@ export default function AuthModal({ onClose, onSuccess }) {
       <form className="auth-modal" onClick={e => e.stopPropagation()} onSubmit={submit}>
         {/* Header */}
         <div className="auth-modal__head">
-          <BrandMark className="auth-brand-logo" alt="ChOUZ Team" />
+          <span className="auth-modal__logo"><BrandMark className="auth-brand-logo" variant="mark" alt="" /></span>
+          <h2>{mode === 'login' ? t('auth.welcome') : t('auth.createAccount')}</h2>
+          <p>{t('auth.subtitle')}</p>
+          <button type="button" className="auth-modal__close" aria-label={t('common.close')} onClick={onClose}>×</button>
         </div>
+
+        {GOOGLE_CLIENT_ID && (
+          <>
+            <div className="auth-modal__google" ref={googleRef} />
+            <div className="auth-modal__divider"><span>{t('auth.orEmail')}</span></div>
+          </>
+        )}
 
         {/* Tabs */}
         <div className="auth-modal__tabs">
@@ -100,15 +159,19 @@ export default function AuthModal({ onClose, onSuccess }) {
 
         <label>
           {t('auth.password')}
-          <input type="password" placeholder={mode === 'register' ? t('auth.minPassword') : '••••••'}
-                 value={form.password} onChange={e => set('password', e.target.value)}
-                 required autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
+          <span className="auth-password">
+            <input type={showPassword ? 'text' : 'password'} placeholder={mode === 'register' ? t('auth.minPassword') : '••••••'}
+                   value={form.password} onChange={e => set('password', e.target.value)}
+                   required autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
+            <button type="button" onClick={() => setShowPassword(v => !v)}>
+              {showPassword ? t('auth.hide') : t('auth.show')}
+            </button>
+          </span>
         </label>
 
         {error && <p className="auth-modal__error">{error}</p>}
 
-        <button className="primary-button" type="submit" disabled={busy}
-                style={{ width: '100%', justifyContent: 'center', minHeight: 44 }}>
+        <button className="primary-button auth-modal__submit" type="submit" disabled={busy}>
           {busy ? t('common.loading') : mode === 'login' ? t('auth.login') : t('auth.createAccount')}
         </button>
 

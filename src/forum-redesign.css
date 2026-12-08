@@ -756,6 +756,42 @@
   .app .community-site-card { padding: 14px !important; }
 }
 
+/* ── Sign-in sheet ───────────────────────────────────────── */
+.app .auth-modal, .auth-modal {
+  position: relative; display: grid; gap: 12px; width: min(400px, calc(100vw - 24px)); max-height: 94dvh; overflow-y: auto;
+  padding: 28px 22px 20px !important; background: var(--surface) !important; color: var(--text);
+  border: 0 !important; border-radius: 20px !important; box-shadow: 0 20px 60px rgba(0,0,0,.25) !important; font-family: var(--font-sans);
+}
+.app .auth-modal__head { display: grid; justify-items: center; gap: 4px; text-align: center; margin-bottom: 4px; }
+.app .auth-modal__logo { display: grid; place-items: center; width: 84px; height: 84px; margin-bottom: 8px; border-radius: 50%; background: linear-gradient(160deg, #6fc0ff, #3390ec); box-shadow: 0 8px 24px rgba(51,144,236,.35); }
+.app .auth-modal__logo .auth-brand-logo { width: 54px !important; height: 54px !important; max-width: none; filter: brightness(0) invert(1); }
+.app .auth-modal__head h2 { margin: 0; font: 700 22px/1.25 var(--font-sans); color: var(--text); letter-spacing: 0; }
+.app .auth-modal__head p { margin: 0; color: var(--subtle); font: 400 15px var(--font-sans); }
+.app .auth-modal__close { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--surface-soft); color: var(--subtle); font: 400 22px/1 var(--font-sans); cursor: pointer; }
+.app .auth-modal__google { display: flex; justify-content: center; min-height: 44px; }
+.app .auth-modal__divider { display: flex; align-items: center; gap: 10px; color: var(--subtle); font: 400 13.5px var(--font-sans); }
+.app .auth-modal__divider::before, .app .auth-modal__divider::after { content: ''; flex: 1; height: 1px; background: var(--line-strong); }
+.app .auth-modal__tabs { display: grid !important; grid-template-columns: 1fr 1fr; gap: 0; padding: 3px !important; background: var(--surface-soft) !important; border: 0 !important; border-radius: 12px !important; }
+.app .auth-modal__tabs button { height: 36px; min-height: 0; border: 0 !important; border-radius: 10px !important; background: transparent !important; color: var(--subtle); font: 600 14.5px var(--font-sans); box-shadow: none !important; }
+.app .auth-modal__tabs button.is-active { background: var(--surface) !important; color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12) !important; }
+.app .auth-modal label { display: grid; gap: 6px; color: var(--primary); font: 600 13.5px var(--font-sans); }
+.app .auth-modal input {
+  width: 100%; height: 48px; padding: 0 14px; border: 1.5px solid transparent !important; border-radius: 12px !important;
+  background: var(--surface-soft) !important; color: var(--text) !important; font: 400 16px var(--font-sans) !important; box-shadow: none !important; outline: none;
+}
+.app .auth-modal input:focus { border-color: var(--primary) !important; background: var(--surface) !important; }
+.app .auth-password { position: relative; display: block; }
+.app .auth-password input { padding-right: 96px; }
+.app .auth-password button { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); height: 34px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; color: var(--primary); font: 500 14px var(--font-sans); cursor: pointer; }
+.app .auth-modal__error { margin: 0; padding: 10px 12px; border: 0 !important; border-radius: 12px; background: rgba(229, 83, 91, .12) !important; color: #e5535b !important; font: 500 14px var(--font-sans); }
+.app .auth-modal__submit { width: 100%; justify-content: center; min-height: 48px !important; border-radius: 12px !important; font-size: 16px !important; margin-top: 2px; }
+.app .auth-modal__hint { margin: 2px 0 0; text-align: center; color: var(--subtle); font: 400 14.5px var(--font-sans); }
+.app .auth-modal__hint button { border: 0; background: none; padding: 0; color: var(--primary); font: 600 14.5px var(--font-sans); text-decoration: none; cursor: pointer; }
+@media (max-width: 760px) {
+  .app .modal-backdrop:has(.auth-modal) { align-items: flex-end !important; padding: 0 !important; }
+  .app .auth-modal { width: 100%; border-radius: 20px 20px 0 0 !important; padding-bottom: calc(20px + env(safe-area-inset-bottom)) !important; animation: tg-up 220ms cubic-bezier(.2,.8,.2,1); }
+}
+
 /* ── Bottom tab bar (mobile) ────────────────────────────── */
 .app .mobile-nav {
   display: none;

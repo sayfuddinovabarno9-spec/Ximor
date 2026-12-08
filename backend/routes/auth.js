@@ -132,6 +132,51 @@ router.post('/login', loginLimiter, async (req, res) => {
   res.json({ token, user: await publicUser(user) });
 });
 
+// ── POST /api/auth/google ─────────────────────────────────────────────────────
+// Body: { credential } — the ID token from Google Identity Services.
+// Signs in the account with the same (Google-verified) email, or creates one.
+router.post('/google', loginLimiter, async (req, res) => {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  if (!clientId) return res.status(503).json({ error: "Google orqali kirish hali sozlanmagan" });
+  const credential = String(req.body?.credential || '');
+  if (!credential) return res.status(400).json({ error: 'Google token kerak' });
+
+  let info;
+  try {
+    const r = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
+    if (!r.ok) return res.status(401).json({ error: "Google token noto'g'ri" });
+    info = await r.json();
+  } catch {
+    return res.status(502).json({ error: "Google bilan bog'lanib bo'lmadi" });
+  }
+
+  const issuerOk = info.iss === 'accounts.google.com' || info.iss === 'https://accounts.google.com';
+  const verified = info.email_verified === true || info.email_verified === 'true';
+  if (info.aud !== clientId || !issuerOk || !verified || Number(info.exp) * 1000 < Date.now())
+    return res.status(401).json({ error: "Google token noto'g'ri" });
+
+  const email = String(info.email || '').toLowerCase().trim();
+  let user = await db.getUserByEmail(email);
+
+  if (!user) {
+    const name = String(info.name || email.split('@')[0]).trim().slice(0, 80) || 'Kimyogar';
+    const initials = name.split(/\s+/).map(w => w[0]?.toUpperCase()).join('').slice(0, 2) || 'KG';
+    const base = (email.split('@')[0].toLowerCase().replace(/[^a-z0-9_.-]/g, '') || 'user').slice(0, 20).padEnd(3, '0');
+    const password = await bcrypt.hash(require('crypto').randomBytes(24).toString('hex'), 10);
+    for (let i = 0; i < 5 && !user; i++) {
+      const username = i === 0 ? base : `${base}${Math.floor(1000 + Math.random() * 9000)}`;
+      user = await db.createUser({ username, name, initials, password, email });
+    }
+    if (!user) return res.status(409).json({ error: "Hisob yaratib bo'lmadi, qayta urinib ko'ring" });
+    await db.bootstrapConfiguredStaff();
+    user = await db.getUserById(user.id) || user;
+  }
+
+  if (user.banned_at) return res.status(403).json({ error: 'Hisob bloklangan' });
+  await db.markUserSeen(user.id);
+  res.json({ token: signUser(user), user: await publicUser(user) });
+});
+
 // ── POST /api/auth/bootstrap-admin ────────────────────────────────────────────
 router.post('/bootstrap-admin', requireAuth, async (req, res) => {
   const setupCode = process.env.ADMIN_SETUP_CODE || process.env.ADMIN_BOOTSTRAP_CODE || '';

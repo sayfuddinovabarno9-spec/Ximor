@@ -124,13 +124,25 @@ export function AuthProvider({ children }) {
     return data.user;
   }, [saveSession, t]);
 
+  const loginWithGoogle = useCallback(async (credential) => {
+    const res  = await fetch(`${API}/api/auth/google`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ credential }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || t('auth.loginError'));
+    saveSession(data.token, data.user);
+    return data.user;
+  }, [saveSession, t]);
+
   /** Attach auth header to fetch options */
   const authHeaders = useCallback(() =>
     token ? { Authorization: `Bearer ${token}` } : {}
   , [token]);
 
   return (
-    <AuthContext.Provider value={{ user, token, login, register, logout, authHeaders, refreshUser, updateLocalUser }}>
+    <AuthContext.Provider value={{ user, token, login, register, loginWithGoogle, logout, authHeaders, refreshUser, updateLocalUser }}>
       {children}
     </AuthContext.Provider>
   );
