@@ -9,11 +9,15 @@ export function formatQuestionCreatedAt(value, language = 'uz') {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
 
-  return new Intl.DateTimeFormat(LOCALES[language] || LOCALES.uz, {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(date);
+  const day = date.getDate();
+  const year = date.getFullYear();
+  if (language === 'uz') {
+    const months = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
+    return `${day}-${months[date.getMonth()]}, ${year}`;
+  }
+  if (language === 'ru') {
+    const months = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+    return `${day} ${months[date.getMonth()]} ${year}`;
+  }
+  return new Intl.DateTimeFormat(LOCALES.en, { day: 'numeric', month: 'short', year: 'numeric' }).format(date);
 }

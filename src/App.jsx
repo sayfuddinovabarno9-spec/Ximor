@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, Routes, Route, useNavigate, useSearchParams } from "react-router-dom";
 import "./App.css";
+import "./forum-redesign.css";
 import { useForumStream } from "./hooks/useForumStream";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { useLanguage } from "./context/LanguageContext";
@@ -22,6 +23,7 @@ import HomePage from "./pages/HomePage";
 import MessagesPage from "./pages/MessagesPage";
 import { avatarBg } from "./utils/avatarColor";
 import copyToClipboard from "./utils/copyToClipboard";
+import { formatChemicalText } from "./utils/chemistryText";
 import { formatQuestionCreatedAt } from "./utils/dateTime";
 import { mergeAnswerIntoList } from "./utils/forumAnswers";
 import { prepareForumImages } from "./utils/forumImage";
@@ -38,11 +40,33 @@ const CATEGORIES = [
 ];
 
 const SORTS = [
-  { id: "recent", labelKey: "forum.recent", icon: "clock" },
-  { id: "hot", labelKey: "forum.hot", icon: "flame" },
-  { id: "unanswered", labelKey: "forum.unanswered", icon: "message" },
-  { id: "saved", labelKey: "forum.saved", icon: "bookmark" },
+  { id: "recent", labelKey: "forum.recent" },
+  { id: "hot", labelKey: "forum.hot" },
+  { id: "unanswered", labelKey: "forum.unanswered" },
+  { id: "saved", labelKey: "forum.saved" },
 ];
+
+function formatQuestionDate(value, language, t) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const elapsed = Date.now() - date.getTime();
+  if (elapsed >= 0 && elapsed < 86400000) {
+    const hours = Math.floor(elapsed / 3600000);
+    return hours < 1 ? t("time.minutesAgo", { count: Math.max(1, Math.floor(elapsed / 60000)) }) : t("time.hoursAgo", { count: hours });
+  }
+  const day = date.getDate();
+  const year = date.getFullYear();
+  if (language === "uz") {
+    const months = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"];
+    return `${day}-${months[date.getMonth()]}, ${year}`;
+  }
+  if (language === "ru") {
+    const months = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+    return `${day} ${months[date.getMonth()]} ${year}`;
+  }
+  return new Intl.DateTimeFormat("en-US", { day: "numeric", month: "short", year: "numeric" }).format(date);
+}
 
 function getSortFromParams(searchParams) {
   const view = searchParams.get("view");
@@ -74,7 +98,7 @@ const INITIAL_TOPICS = [
     author: "ChOUZ Team jamoasi",
     initials: "CO",
     role: "Moderator",
-    score: 412,
+    score: 0,
     answers: 18,
     views: "9.7k",
     activity: "Bugun",
@@ -307,7 +331,7 @@ function Icon({ name, size = 18 }) {
 
 function FlaskIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+    <svg className="empty-flask" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4"
          strokeLinecap="round" strokeLinejoin="round">
       <path d="M9 3h6M9 3v7l-5 9a1 1 0 0 0 .9 1.5h12.2A1 1 0 0 0 21 19l-5-9V3" />
       <path d="M7.5 15h9" opacity=".5" />
@@ -328,17 +352,16 @@ function Avatar({ image, initials, name, online = false }) {
 function CategoryMark({ categoryId }) {
   const category = CATEGORIES.find((item) => item.id === categoryId) || CATEGORIES[0];
   return (
-    <span className="category-mark" style={{ "--category-color": category.color }}>
-      {category.short}
+    <span aria-hidden="true" className="category-mark" data-category={category.id} style={{ "--category-color": category.color }}>
+      <small>{CATEGORIES.findIndex((item) => item.id === category.id) + 1}</small>{category.short}
     </span>
   );
 }
 
 function TopicCard({ density, onOpen, onSave, onVote, onTagClick, topic, votePending }) {
   const { language, t } = useLanguage();
-  const category = CATEGORIES.find((item) => item.id === topic.category) || CATEGORIES[0];
   const [copied, setCopied] = useState(false);
-  const createdAt = formatQuestionCreatedAt(topic.created_at, language);
+  const createdAt = formatQuestionDate(topic.created_at, language, t);
 
   const handleCopyLink = async () => {
     try {
@@ -379,33 +402,24 @@ function TopicCard({ density, onOpen, onSave, onVote, onTagClick, topic, votePen
       <div className="topic-body">
         <div className="topic-meta">
           <CategoryMark categoryId={topic.category} />
-          <span style={{ color: category.color }}>{t(category.labelKey)}</span>
-          <span>{topic.activity}</span>
+          <span className="topic-meta-author">{topic.author}</span>
+          <span aria-hidden="true">·</span>
           {createdAt && (
             <time
               className="topic-created-time"
               dateTime={topic.created_at}
               title={`${t('question.createdAt')}: ${createdAt}`}
             >
-              <Icon name="clock" size={13} />
               {createdAt}
             </time>
           )}
           {topic.pinned && (
-            <span
-              aria-label={t('forum.pinned')}
-              className="pinned-indicator"
-              data-tooltip={t('forum.pinned')}
-              role="img"
-            >
-              <Icon name="pin" size={14} />
-            </span>
+            <span className="pinned-indicator">{t('forum.pinned')}</span>
           )}
-          {topic.hot && <span className="pill pill--hot">{t('forum.hot')}</span>}
-          {topic.solved && <span className="pill pill--ok">{t('common.solved')}</span>}
+          {topic.solved && <span className="topic-solved" aria-label={t('common.solved')}><Icon name="check" size={14} /></span>}
         </div>
 
-        <h2>{topic.title}</h2>
+        <h2>{formatChemicalText(topic.title)}</h2>
         <div className="question-content">
           <RichText className="topic-summary" text={topic.summary} />
           <AttachmentGallery images={topic.images} />
@@ -416,23 +430,14 @@ function TopicCard({ density, onOpen, onSave, onVote, onTagClick, topic, votePen
             {topic.tags.map((tag) => (
               <button key={tag} className="tag-chip" type="button"
                       onClick={() => onTagClick?.(tag)}>
-                #{tag}
+                #{formatChemicalText(tag)}
               </button>
             ))}
           </div>
 
           <div className="topic-actions" onClick={(event) => event.stopPropagation()}>
-            <span title={t('forum.answers')}>
-              <Icon name="message" size={16} /> {topic.answers}
-            </span>
-            <span title={t('forum.views')}>
-              <Icon name="eye" size={16} /> {topic.views}
-            </span>
-            <div className="avatar-stack">
-              {topic.participants.slice(0, 4).map((initials) => (
-                <Avatar key={initials} initials={initials} name={initials} />
-              ))}
-            </div>
+            <span title={t('forum.answers')}>{topic.answers} {t('forum.answers')}</span>
+            <span title={t('forum.views')}>{topic.views} {t('forum.views')}</span>
             <button
               aria-label={t('forum.copyLink')}
               className={`permalink-button ${copied ? "is-copied" : ""}`}
@@ -1493,7 +1498,7 @@ function Forum({ theme, onThemeToggle }) {
       <main className="layout" id="forum">
         <aside className="side-panel">
           <div className="panel-section">
-            <span className="panel-label">{t('forum.categories')}</span>
+            <h3 className="rail-heading">{t('forum.categories')}</h3>
             <div className="category-list">
               {CATEGORIES.map((category) => (
                 <button
@@ -1509,76 +1514,13 @@ function Forum({ theme, onThemeToggle }) {
               ))}
             </div>
           </div>
-
-          <div className="panel-card mastery-widget">
-            <svg width="0" height="0" style={{ position: 'absolute' }}>
-              <defs>
-                <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stopColor="var(--primary)" />
-                  <stop offset="100%" stopColor="var(--blue)" />
-                </linearGradient>
-              </defs>
-            </svg>
-            <div className="mastery-top">
-              <div className="mastery-ring">
-                <svg width="52" height="52" viewBox="0 0 52 52">
-                  <circle className="mastery-ring-bg" cx="26" cy="26" r="18" />
-                  <circle className="mastery-ring-fill" cx="26" cy="26" r="18" />
-                </svg>
-                <span className="mastery-pct">78%</span>
-              </div>
-              <div className="mastery-info">
-                <strong>Elementalist</strong>
-                <span>{t('forum.masteryLevel')}</span>
-              </div>
-            </div>
-            <div className="mastery-bar-wrap">
-              <div className="mastery-bar" />
-            </div>
-            <div className="mastery-stats">
-              <div className="mastery-stat">
-                <strong>245</strong>
-                <span>{t('forum.upvotes')}</span>
-              </div>
-              <div className="mastery-stat">
-                <strong>38</strong>
-                <span>{t('forum.answers')}</span>
-              </div>
-              <div className="mastery-stat">
-                <strong>50</strong>
-                <span>{t('forum.shared')}</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="panel-card sprint-card">
-            <div className="section-heading">
-              <h3>{t('forum.dailySprint')}</h3>
-              <span>2 / 3</span>
-            </div>
-            <p>{t('forum.sprintText')}</p>
-            <div className="progress">
-              <span style={{ width: "66%" }} />
-            </div>
-          </div>
-
-          <div className="panel-section mobile-hidden">
-            <span className="panel-label">{t('forum.trendingTags')}</span>
-            <div className="trend-tags">
-              {TRENDING_TAGS.map((tag) => (
-                <button key={tag} onClick={() => setQuery(tag)} type="button">
-                  #{tag}
-                </button>
-              ))}
-            </div>
-          </div>
         </aside>
 
         <section className="feed">
           <div className="feed-toolbar">
             <div>
-              <span className="eyebrow">{activeCategoryName}</span>
               <h2>{t('forum.feed')}</h2>
+              <span className="feed-category-note">{activeCategoryName}</span>
             </div>
 
             <div className="toolbar-actions">
@@ -1592,7 +1534,6 @@ function Forum({ theme, onThemeToggle }) {
                     role="tab"
                     type="button"
                   >
-                    <Icon name={sort.icon} size={15} />
                     {t(sort.labelKey)}
                   </button>
                 ))}
@@ -1602,7 +1543,6 @@ function Forum({ theme, onThemeToggle }) {
                 onClick={() => setDensity((current) => (current === "comfortable" ? "compact" : "comfortable"))}
                 type="button"
               >
-                <Icon name="layout" size={16} />
                 {density === "comfortable" ? t('forum.compact') : t('forum.spacious')}
               </button>
             </div>
@@ -1621,7 +1561,7 @@ function Forum({ theme, onThemeToggle }) {
               </div>
             ) : filteredTopics.length === 0 ? (
               <div className="empty-state">
-                <Icon name={activeSort === "saved" ? "bookmark" : "filter"} size={24} />
+                <FlaskIcon />
                 <strong>
                   {activeSort === "saved"
                     ? user ? t('forum.noSaved') : t('forum.signInForSaved')
@@ -1632,6 +1572,7 @@ function Forum({ theme, onThemeToggle }) {
                     ? user ? t('forum.noSavedHint') : t('forum.signInForSavedHint')
                     : t('forum.noResultsHint')}
                 </span>
+                <span className="empty-lab-note">{t('forum.emptyLabNote')}</span>
                 {activeSort === "saved" && !user && (
                   <button className="primary-button" type="button" onClick={() => setShowAuth(true)}>
                     {t('nav.login')}
@@ -1655,18 +1596,11 @@ function Forum({ theme, onThemeToggle }) {
           </div>
         </section>
 
-        <InsightsPanel onSpotlightClick={() => setQuery("reaksiya")} />
+        <InsightsPanel
+          tags={TRENDING_TAGS}
+          onTagClick={(tag) => setQuery(tag)}
+        />
       </main>
-
-      <button
-        aria-label={t('header.askQuestion')}
-        className="floating-compose"
-        title={t('header.askQuestion')}
-        type="button"
-        onClick={() => user ? setShowComposer(true) : setShowAuth(true)}
-      >
-        <Icon name="plus" size={22} />
-      </button>
 
       {/* Mobile sort bar — only visible on small screens within the forum */}
       <div className="mobile-sort-bar">
@@ -1677,7 +1611,6 @@ function Forum({ theme, onThemeToggle }) {
             onClick={() => handleSortChange(sort.id)}
             type="button"
           >
-            <Icon name={sort.icon} size={15} />
             {t(sort.labelKey)}
           </button>
         ))}

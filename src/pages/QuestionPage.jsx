@@ -12,6 +12,7 @@ import RichText from '../components/RichText';
 import { avatarBg } from '../utils/avatarColor';
 import copyToClipboard from '../utils/copyToClipboard';
 import { formatQuestionCreatedAt } from '../utils/dateTime';
+import { formatChemicalText } from '../utils/chemistryText';
 import { mergeAnswerIntoList } from '../utils/forumAnswers';
 import { prepareForumImages } from '../utils/forumImage';
 
@@ -1226,31 +1227,21 @@ export default function QuestionPage() {
               {/* Meta row */}
               <div className="topic-meta" style={{ marginBottom: 10 }}>
                 {topic.pinned && (
-                  <span
-                    aria-label={t('forum.pinned')}
-                    className="pinned-indicator"
-                    data-tooltip={t('forum.pinned')}
-                    role="img"
-                  >
-                    <Icon name="pin" size={14} />
-                  </span>
+                  <span className="pinned-indicator">{t('forum.pinned')}</span>
                 )}
-                {topic.hot    && <span className="pill pill--hot">{t('forum.hot')} 🔥</span>}
-                {topic.solved && <span className="pill pill--ok">{t('common.solved')} ✓</span>}
-                <span>{topic.activity}</span>
+                {topic.solved && <span className="topic-solved" aria-label={t('common.solved')}><Icon name="check" size={14} /></span>}
                 {createdAt && (
                   <time
                     className="topic-created-time"
                     dateTime={topic.created_at}
                     title={`${t('question.createdAt')}: ${createdAt}`}
                   >
-                    <Icon name="clock" size={13} />
                     {createdAt}
                   </time>
                 )}
               </div>
 
-              <h1 className="qp-title">{topic.title}</h1>
+              <h1 className="qp-title">{formatChemicalText(topic.title)}</h1>
               <div className="question-content">
                 <RichText text={topic.summary} className="qp-summary" />
                 <AttachmentGallery images={topic.images} size="large" />
@@ -1260,7 +1251,7 @@ export default function QuestionPage() {
               {topic.tags?.length > 0 && (
                 <div className="tag-row" style={{ marginTop: 14 }}>
                   {topic.tags.map(tag => (
-                    <span className="tag-chip" key={tag}>#{tag}</span>
+                    <span className="tag-chip" key={tag}>#{formatChemicalText(tag)}</span>
                   ))}
                 </div>
               )}

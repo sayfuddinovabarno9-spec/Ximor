@@ -1,0 +1,654 @@
+/* ChOUZ forum — Telegram-style redesign.
+   Native system font, Telegram blue, rounded post bubbles, chat-folder tabs,
+   one-row bottom tab bar. Scoped under .app / #forum to beat older App.css rules. */
+
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", Roboto, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-serif: var(--font-sans);
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --radius: 10px;
+  --radius-lg: 16px;
+  --shadow-sm: none;
+  --shadow-soft: none;
+  --shadow-md: none;
+}
+
+.app {
+  --bg: #f1f2f6;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-soft: #f1f2f6;
+  --surface-muted: #e9eaef;
+  --text: #000000;
+  --muted: #3c3c43;
+  --subtle: #707579;
+  --line: #e4e5e9;
+  --line-strong: #d6d7dc;
+  --line-soft: #eeeff2;
+  --primary: #3390ec;
+  --primary-strong: #2b7fd4;
+  --primary-tint: rgba(51, 144, 236, .1);
+  --primary-glow: rgba(51, 144, 236, .18);
+  --focus: rgba(51, 144, 236, .4);
+  --bubble-shadow: 0 1px 2px rgba(16, 35, 47, .08);
+  --bar-bg: rgba(255, 255, 255, .86);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+}
+.app[data-theme="dark"] {
+  --bg: #0e1621;
+  --surface: #17212b;
+  --surface-raised: #17212b;
+  --surface-soft: #202b36;
+  --surface-muted: #242f3d;
+  --text: #f5f5f5;
+  --muted: #c5cbd2;
+  --subtle: #7d8b99;
+  --line: #101921;
+  --line-strong: #2b3846;
+  --line-soft: #1f2a35;
+  --primary: #5eb5f7;
+  --primary-strong: #7cc4fa;
+  --primary-tint: rgba(94, 181, 247, .12);
+  --primary-glow: rgba(94, 181, 247, .2);
+  --focus: rgba(94, 181, 247, .45);
+  --bubble-shadow: none;
+  --bar-bg: rgba(23, 33, 43, .9);
+}
+.app :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.app * { letter-spacing: normal; }
+
+/* ── Header ─────────────────────────────────────────────── */
+.app .topbar {
+  position: sticky; top: 0; z-index: 40;
+  display: grid;
+  grid-template-columns: max-content max-content minmax(160px, 1fr) max-content;
+  grid-template-areas: 'brand nav search actions';
+  gap: 20px; align-items: center;
+  min-height: 60px;
+  padding: 0 max(20px, calc((100vw - 1240px) / 2));
+  background: var(--bar-bg);
+  backdrop-filter: saturate(180%) blur(18px);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  border-bottom: 1px solid var(--line);
+  box-shadow: none;
+}
+.app .brand { grid-area: brand; gap: 10px; }
+.app .topnav { grid-area: nav; gap: 2px; }
+.app .search-box { grid-area: search; }
+.app .top-actions { grid-area: actions; gap: 4px; align-items: center; }
+.app .brand-icon {
+  width: 38px; height: 38px; border-radius: 50%; border: 0; box-shadow: none;
+  background: linear-gradient(160deg, #6fc0ff, #3390ec);
+  display: grid; place-items: center; overflow: hidden;
+}
+.app .brand-icon__mark { width: 26px; height: 26px; filter: brightness(0) invert(1); }
+.app .brand-text strong { font: 600 17px/1.2 var(--font-sans); color: var(--text); }
+.app .brand-text small { display: block; font: 400 13px/1.2 var(--font-sans); color: var(--subtle); margin-top: 1px; }
+
+.app .topnav a {
+  background: transparent; border: 0; border-radius: 10px; box-shadow: none;
+  color: var(--subtle); font: 500 15px var(--font-sans);
+  min-height: 36px; padding: 0 12px; position: relative;
+}
+.app .topnav a:hover { background: var(--surface-soft); color: var(--text); }
+.app .topnav a.is-active { background: var(--primary-tint); color: var(--primary); font-weight: 600; }
+.app .topnav a.is-active::after { content: none; }
+.app .nav-badge { background: var(--primary); color: #fff; border-radius: 99px; font: 600 11px var(--font-sans); height: auto; min-width: 18px; padding: 1px 6px; }
+
+.app .search-box {
+  justify-self: end; width: 100%; max-width: 380px; height: 38px;
+  background: var(--surface-soft); border: 1.5px solid transparent; border-radius: 22px;
+  padding: 0 14px; box-shadow: none; color: var(--subtle);
+}
+.app .search-box:focus-within { background: var(--surface); border-color: var(--primary); box-shadow: none; }
+.app .search-box:focus-within svg { color: var(--primary); }
+.app .search-box input { font: 400 15px var(--font-sans); color: var(--text); }
+.app .search-box input::placeholder { color: var(--subtle); }
+.app .search-kbd { display: none; }
+
+.app .language-switcher { background: var(--surface-soft); border: 0; border-radius: 10px; gap: 0; padding: 2px; box-shadow: none; }
+.app .language-switcher button {
+  background: transparent !important; border-radius: 8px !important; box-shadow: none !important;
+  color: var(--subtle); font: 600 12px var(--font-sans); height: 30px; min-width: 34px; padding: 0 6px;
+}
+.app .language-switcher button::before { content: none !important; }
+.app .language-switcher button.is-active { background: var(--surface) !important; color: var(--text); text-decoration: none; box-shadow: 0 1px 2px rgba(0,0,0,.08) !important; }
+.app .icon-button { width: 40px; height: 40px; background: transparent; border: 0; border-radius: 50%; box-shadow: none; color: var(--subtle); }
+.app .icon-button:hover { background: var(--surface-soft); color: var(--text); }
+.app .primary-button {
+  background: var(--primary); border: 0; border-radius: 12px; box-shadow: none;
+  color: #fff; font: 600 15px var(--font-sans); min-height: 40px; padding: 0 16px; gap: 6px;
+}
+.app[data-theme="dark"] .primary-button { color: #fff; background: #2f8be0; }
+.app .primary-button:hover { background: var(--primary-strong); transform: none; box-shadow: none; }
+.app .avatar { border-radius: 50% !important; }
+
+/* ── Page grid (desktop) ────────────────────────────────── */
+.app #forum.layout {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr) 290px;
+  gap: 24px; align-items: start;
+  max-width: 1240px; margin: 0 auto; padding: 24px 20px 80px;
+}
+.app #forum .side-panel,
+.app #forum .insights-panel {
+  display: grid !important; gap: 16px; position: sticky; top: 84px;
+  background: transparent; border: 0; border-radius: 0; box-shadow: none; padding: 0;
+}
+.app #forum .insights-panel:empty { display: none !important; }
+.app #forum .panel-section {
+  background: var(--surface); border: 0; border-radius: var(--radius-lg);
+  box-shadow: var(--bubble-shadow); padding: 8px;
+}
+.app #forum .rail-heading { color: var(--primary); font: 600 15px var(--font-sans); margin: 8px 10px 6px; padding: 0; border: 0; text-transform: none; }
+
+/* Category list = Telegram chat list rows */
+.app #forum .category-list { display: grid; gap: 0; }
+.app #forum .category-list button {
+  display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; grid-template-rows: none;
+  align-items: center; gap: 12px; min-height: 56px; padding: 7px 10px;
+  background: transparent; border: 0; border-radius: 12px; box-shadow: none;
+  color: var(--text); font: 500 15.5px/1.2 var(--font-sans); text-align: left;
+}
+.app #forum .category-list button:hover { background: var(--surface-soft); }
+.app #forum .category-list button.is-active { background: var(--primary); color: #fff; box-shadow: none; }
+.app #forum .category-list button .category-mark { grid-row: auto; }
+.app #forum .category-list button strong {
+  min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; margin: 0;
+  display: inline-grid; place-items: center;
+  background: var(--surface-muted); color: var(--subtle); font: 600 12px var(--font-sans);
+}
+.app #forum .category-list button.is-active strong { background: #fff; color: var(--primary); }
+
+/* Category "avatar": round, Telegram-gradient, white symbol */
+.app .category-mark {
+  --category-color: #3390ec;
+  position: relative; display: inline-grid; place-items: center; flex: 0 0 auto;
+  width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--category-color) 70%, #fff), var(--category-color));
+  color: #fff; font: 600 15px/1 var(--font-sans);
+}
+.app .category-mark small { display: none; }
+.app .category-mark[data-category="all"] { --category-color: #3390ec !important; }
+.app .category-mark[data-category="organik"] { --category-color: #4fae4e !important; }
+.app .category-mark[data-category="anorganik"] { --category-color: #5c6bd6 !important; }
+.app .category-mark[data-category="fizikaviy"] { --category-color: #a45ee5 !important; }
+.app .category-mark[data-category="analitik"] { --category-color: #ee8a2b !important; }
+.app .category-mark[data-category="dtm"] { --category-color: #e5535b !important; }
+.app #forum .category-list button.is-active .category-mark { background: rgba(255,255,255,.22); }
+
+/* ── Feed ───────────────────────────────────────────────── */
+.app #forum .feed { display: block; min-width: 0; }
+.app #forum .feed-toolbar {
+  position: static; display: block; margin: 0 0 12px; padding: 16px 16px 0;
+  background: var(--surface); border: 0; border-radius: var(--radius-lg); box-shadow: var(--bubble-shadow);
+}
+.app #forum .feed-toolbar h2 { font: 700 22px/1.2 var(--font-sans); color: var(--text); margin: 0; }
+.app #forum .feed-category-note { display: block; color: var(--subtle); font-size: 14px; margin-top: 2px; }
+.app #forum .toolbar-actions {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin: 10px -16px 0; padding: 0 8px; border: 0; overflow: visible; width: auto;
+}
+/* Telegram folder tabs */
+.app #forum .segmented-control { display: flex; gap: 0; background: transparent; border: 0; padding: 0; box-shadow: none; overflow-x: auto; scrollbar-width: none; justify-content: flex-start; }
+.app #forum .segmented-control::-webkit-scrollbar { display: none; }
+.app #forum .segmented-control button {
+  position: relative; flex: 0 0 auto; background: transparent; border: 0; border-radius: 10px 10px 0 0; box-shadow: none;
+  color: var(--subtle); font: 600 15px var(--font-sans); min-height: 46px; padding: 0 14px; white-space: nowrap;
+}
+.app #forum .segmented-control button svg { display: none; }
+.app #forum .segmented-control button:hover { background: var(--surface-soft); color: var(--text); }
+.app #forum .segmented-control button.is-active { background: transparent; color: var(--primary); box-shadow: none; }
+.app #forum .segmented-control button.is-active::after {
+  content: ''; position: absolute; left: 10px; right: 10px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--primary);
+}
+.app #forum .density-toggle, .app #forum .soft-button {
+  background: transparent; border: 0; border-radius: 10px; box-shadow: none;
+  color: var(--primary); font: 500 14px var(--font-sans); min-height: 34px; padding: 0 10px; text-decoration: none;
+}
+.app #forum .density-toggle:hover { background: var(--primary-tint); }
+
+/* Question = Telegram channel post bubble */
+.app #forum .topic-list { display: grid; gap: 10px; }
+.app #forum .topic-card {
+  position: relative; display: grid;
+  grid-template-columns: minmax(0, 1fr); grid-template-areas: 'body' 'votes';
+  gap: 0; margin: 0; padding: 14px 16px 12px;
+  background: var(--surface); border: 0; border-radius: var(--radius-lg); box-shadow: var(--bubble-shadow);
+  overflow: visible; cursor: pointer; transition: background 120ms;
+}
+.app #forum .topic-card:hover { background: var(--surface); transform: none; box-shadow: var(--bubble-shadow); }
+.app #forum .topic-card::before, .app #forum .topic-card::after { content: none !important; }
+.app #forum .topic-body { grid-area: body; padding: 0; min-width: 0; }
+
+.app #forum .topic-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 10px; color: var(--subtle); font: 400 14px/1.3 var(--font-sans); }
+.app #forum .topic-meta .category-mark { width: 38px; height: 38px; font-size: 14px; margin-right: 4px; }
+.app #forum .topic-meta-author { color: var(--primary); font-weight: 600; font-size: 15px; }
+.app #forum .topic-meta > span[aria-hidden="true"] { display: none; }
+.app #forum .topic-created-time { color: var(--subtle); font: inherit; display: inline; margin-left: auto; order: 5; }
+.app #forum .topic-meta-author { order: 1; }
+.app #forum .topic-meta .category-mark { order: 0; }
+.app #forum .category-list button.is-active .category-mark { background: rgba(255,255,255,.25) !important; }
+.app #forum .category-mark {
+  display: inline-grid !important; color: #fff !important; border: 0 !important; border-radius: 50% !important;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--category-color) 70%, #fff), var(--category-color)) !important;
+}
+.app #forum .category-list, .app #forum .side-panel .panel-section { border: 0 !important; }
+.app #forum .category-list button::after, .app #forum .category-list button::before { content: none !important; }
+.app #forum .vote-rail { width: max-content !important; max-width: max-content; justify-content: flex-start !important; }
+.app #forum .pinned-indicator {
+  order: 10; margin: 0;
+  background: transparent; border: 0; height: auto; width: auto; padding: 0;
+  color: var(--subtle); font: 500 13px var(--font-sans);
+}
+.app #forum .topic-solved { order: 11; display: inline-flex; color: #4fae4e; }
+
+.app #forum .topic-card h2 { color: var(--text); font: 600 17px/1.35 var(--font-sans); margin: 0 0 4px; }
+.app #forum .topic-card:hover h2 { color: var(--text); }
+.app #forum .topic-card .rich-text, .app #forum .topic-summary { color: var(--text); font-size: 15px; line-height: 1.45; }
+.app #forum .topic-summary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+
+.app #forum .topic-footer { display: block; margin-top: 6px; padding: 0; border: 0; }
+.app #forum .tag-row { display: flex; flex-wrap: wrap; gap: 0 8px; }
+/* Telegram hashtags: plain blue links */
+.app #forum .tag-chip {
+  background: transparent; border: 0; border-radius: 4px; box-shadow: none; min-height: 0; padding: 0;
+  color: var(--primary); font: 400 15px/1.45 var(--font-sans);
+}
+.app #forum .tag-chip:hover { background: transparent; text-decoration: underline; }
+
+/* Views / answers sit bottom-right like Telegram's "👁 9.7K · 06:26" */
+.app #forum .topic-actions {
+  position: absolute; right: 12px; bottom: 10px;
+  display: flex; align-items: center; gap: 2px; color: var(--subtle);
+}
+.app #forum .topic-actions > span { background: transparent; border: 0; padding: 0 4px; min-height: 0; width: auto; font: 400 13px var(--font-sans); color: var(--subtle); white-space: nowrap; }
+.app #forum .topic-actions > span svg { display: none; }
+.app #forum .topic-actions button {
+  display: inline-grid; place-items: center; width: 32px; height: 32px; min-width: 0; min-height: 0;
+  background: transparent !important; border: 0 !important; border-radius: 50% !important;
+  color: var(--subtle); opacity: 1;
+}
+.app #forum .topic-actions button svg { display: block; width: 17px; height: 17px; }
+.app #forum .topic-actions button:hover { background: var(--surface-soft) !important; color: var(--primary); }
+.app #forum .topic-actions button.is-saved { color: var(--primary); }
+
+/* Votes = Telegram reaction pill */
+.app #forum .vote-rail {
+  grid-area: votes; justify-self: start; align-self: end;
+  display: inline-flex; flex-direction: row; align-items: center; gap: 0;
+  margin-top: 10px; padding: 2px; height: 34px;
+  background: var(--primary-tint); border: 0; border-radius: 17px;
+}
+.app #forum .vote-rail button { width: 30px; height: 30px; border-radius: 50%; background: transparent; border: 0; color: var(--primary); }
+.app #forum .vote-rail button:hover { background: var(--primary-glow); }
+.app #forum .vote-rail button.is-active { background: var(--primary); color: #fff; }
+.app #forum .vote-rail strong { min-width: 22px; text-align: center; font: 600 14px/1 var(--font-sans); color: var(--primary); }
+
+.app #forum .pill { background: transparent !important; border: 0 !important; padding: 0 !important; }
+
+.app #forum .topic-card--compact { padding: 10px 14px; }
+.app #forum .topic-card--compact .topic-meta { margin-bottom: 4px; }
+.app #forum .topic-card--compact .topic-meta .category-mark { width: 30px; height: 30px; font-size: 12px; }
+.app #forum .topic-card--compact h2 { font-size: 15.5px; margin: 0; }
+.app #forum .topic-card--compact .topic-summary,
+.app #forum .topic-card--compact .attachment-gallery,
+.app #forum .topic-card--compact .tag-row { display: none; }
+.app #forum .topic-card--compact .vote-rail { margin-top: 6px; }
+
+/* ── Right rail ─────────────────────────────────────────── */
+.app #forum .rail-section { background: var(--surface); border: 0; border-radius: var(--radius-lg); box-shadow: var(--bubble-shadow); padding: 14px 8px 8px; }
+.app #forum .rail-section h3 { color: var(--primary); font: 600 15px var(--font-sans); margin: 0 10px 6px; padding: 0; border: 0; text-transform: none; }
+.app #forum .best-user-list { display: grid; gap: 0; list-style: none; margin: 0; padding: 0; counter-reset: none; }
+.app #forum .best-user-row {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  padding: 7px 10px; min-height: 54px; border: 0; border-radius: 12px; background: transparent;
+}
+.app #forum .best-user-row:hover { background: var(--surface-soft); }
+.app #forum .rank-badge {
+  width: 40px; height: 40px; border-radius: 50%; border: 0; display: grid; place-items: center;
+  background: linear-gradient(160deg, #8dd0ff, #3390ec); color: #fff; font: 600 15px var(--font-sans);
+}
+.app #forum .best-user-row:nth-child(2) .rank-badge { background: linear-gradient(160deg, #9ee28f, #4fae4e); }
+.app #forum .best-user-row:nth-child(3) .rank-badge { background: linear-gradient(160deg, #ffc07a, #ee8a2b); }
+.app #forum .best-user-row:nth-child(4) .rank-badge { background: linear-gradient(160deg, #d3a5ff, #a45ee5); }
+.app #forum .best-user-row:nth-child(5) .rank-badge { background: linear-gradient(160deg, #ff9aa0, #e5535b); }
+.app #forum .leader-name { color: var(--text); font: 500 15px/1.3 var(--font-sans); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app #forum .best-user-row b { background: transparent; border: 0; padding: 0; color: var(--subtle); font: 400 13px var(--font-sans); }
+.app #forum .popular-tags p { margin: 0 10px 6px; display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 0; }
+.app #forum .popular-tags button { background: none; border: 0; padding: 0; min-height: 0; color: var(--primary); font: 400 15px/1.6 var(--font-sans); }
+.app #forum .popular-tags button:hover { text-decoration: underline; }
+
+/* Empty / misc */
+.app .empty-state, .app .empty-answer { background: var(--surface); border: 0; border-radius: var(--radius-lg); min-height: 200px; }
+.app .empty-state strong { font: 600 18px var(--font-sans); }
+.app .empty-flask { color: var(--primary); height: 36px; width: 36px; }
+.app .demo-data-banner { background: var(--primary-tint); border: 0; border-radius: 12px; color: var(--text); margin: 0 0 10px; }
+.app .floating-compose, .app .mobile-sort-bar { display: none !important; }
+
+/* Composer / sheets */
+.app .composer-modal, .app .thread-drawer, .app .focus-editor-shell { background: var(--surface); border: 0; border-radius: 16px; box-shadow: 0 12px 40px rgba(0, 0, 0, .18); }
+.app .composer-modal .composer-tabs { background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+.app .composer-modal .composer-tabs button { border-radius: 0; min-height: 44px; }
+.app .composer-modal .composer-tabs button.is-active { background: transparent; box-shadow: inset 0 -3px var(--primary); color: var(--primary); }
+.app .composer-modal input, .app .composer-modal textarea, .app .composer-modal select, .app .focus-editor-shell textarea { background: var(--surface-soft); border: 1.5px solid transparent; border-radius: 12px; }
+.app .composer-modal input:focus, .app .composer-modal textarea:focus { border-color: var(--primary); background: var(--surface); }
+
+/* Ask form polish */
+.app .modal-backdrop { background: rgba(0, 0, 0, .4); backdrop-filter: none; z-index: 300; }
+.app .composer-modal .modal-head { background: transparent; border-bottom: 1px solid var(--line); }
+.app .composer-modal .modal-head .eyebrow { display: none; }
+.app .composer-modal .modal-head h2, .app .composer-modal .modal-head h3 { font: 600 19px var(--font-sans) !important; letter-spacing: 0; }
+.app .composer-modal label, .app .composer-modal .composer-question-field > span { color: var(--primary); font: 600 14px var(--font-sans); text-transform: none; letter-spacing: 0; }
+.app .composer-modal input, .app .composer-modal textarea, .app .composer-modal select { font: 400 16px/1.45 var(--font-sans) !important; color: var(--text); }
+.app .composer-modal input::placeholder, .app .composer-modal textarea::placeholder { color: var(--subtle); font-weight: 400; }
+.app .composer-modal .modal-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.app .composer-modal .modal-actions .soft-button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 20px; background: transparent; color: var(--primary); font: 600 15px var(--font-sans); text-decoration: none; }
+.app .composer-modal .modal-actions .primary-button { border-radius: 20px; padding: 0 20px; }
+.app .composer-live-preview-pane { background: var(--bg); border: 0; border-radius: 16px; }
+.app .composer-live-preview-pane h3 { font: 600 17px var(--font-sans) !important; }
+.app .composer-live-preview-pane .tag-chip { background: transparent; padding: 0; color: var(--primary); font: 400 15px var(--font-sans); }
+@media (max-width: 760px) {
+  .app .modal-backdrop { padding: 0 !important; align-items: stretch; }
+  .app .composer-modal { width: 100% !important; max-width: none !important; height: 100dvh; max-height: 100dvh !important; margin: 0; border-radius: 0 !important; padding: 0 16px calc(16px + env(safe-area-inset-bottom)) !important; }
+  .app .composer-modal .modal-head { position: sticky; top: 0; z-index: 2; margin: 0 -16px !important; padding: 12px 16px !important; background: var(--bar-bg); backdrop-filter: blur(18px); }
+  .app .composer-modal .modal-actions { position: sticky; bottom: 0; background: var(--surface); padding-bottom: 4px; }
+}
+
+/* ── Question page (Telegram post + comments) ───────────── */
+.app .qp-shell { max-width: 1100px; margin: 0 auto; padding: 16px 20px 96px; background: transparent; }
+.app .qp-layout { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 24px; align-items: start; }
+.app .qp-main { display: grid; gap: 10px; min-width: 0; }
+.app .qp-back {
+  display: inline-flex; align-items: center; gap: 4px; justify-self: start;
+  min-height: 36px; padding: 0 12px 0 6px; margin: 0 0 4px;
+  background: transparent; border: 0; border-radius: 18px; color: var(--primary); font: 500 16px var(--font-sans);
+}
+.app .qp-back:hover { background: var(--primary-tint); }
+
+/* Question card */
+.app .qp-question {
+  display: grid !important; grid-template-columns: minmax(0, 1fr) !important; grid-template-areas: 'body' 'votes';
+  gap: 0; padding: 14px 16px 14px !important; margin: 0;
+  background: var(--surface) !important; border: 0 !important; border-radius: var(--radius-lg) !important; box-shadow: var(--bubble-shadow) !important;
+}
+.app .qp-question-body { grid-area: body; display: flex; flex-direction: column; min-width: 0; padding: 0; }
+.app .qp-question .topic-meta { order: 1; margin: 0 0 8px !important; display: flex; gap: 8px; align-items: center; color: var(--subtle); font: 400 14px var(--font-sans); }
+.app .qp-question .topic-created-time { color: var(--subtle); font: inherit; }
+.app .qp-question .pinned-indicator { color: var(--subtle); font: 500 13px var(--font-sans); background: none; border: 0; padding: 0; }
+.app .qp-question .topic-solved { color: #4fae4e; display: inline-flex; }
+.app .qp-question .qp-title { order: 2; margin: 0 0 6px; color: var(--text); font: 700 clamp(20px, 2.6vw, 25px)/1.3 var(--font-sans) !important; letter-spacing: 0; }
+.app .qp-question .question-content { order: 3; }
+.app .qp-summary, .app .qp-answer-text, .app .qp-reply-text { color: var(--text); font: 400 16px/1.5 var(--font-sans); }
+.app .qp-question .tag-row { order: 4; display: flex; flex-wrap: wrap; gap: 0 8px; margin-top: 8px !important; }
+.app .qp-shell .tag-chip { background: transparent; border: 0; padding: 0; min-height: 0; border-radius: 0; color: var(--primary); font: 400 16px/1.5 var(--font-sans); }
+.app .qp-modbar { order: 5; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.app .qp-shell .soft-button {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px;
+  background: var(--primary-tint); border: 0; border-radius: 16px; box-shadow: none;
+  color: var(--primary); font: 500 14px var(--font-sans); text-decoration: none;
+}
+/* Author goes to the top like a channel/post header; stats to the bottom-right */
+.app .qp-author-row { display: contents; }
+.app .qp-author-card {
+  order: 0; display: flex; align-items: center; gap: 10px; margin: 0 0 10px;
+  padding: 0; background: transparent !important; border: 0 !important; border-radius: 0; box-shadow: none;
+}
+.app .qp-author-label { display: none !important; }
+.app .qp-author-card .avatar { width: 42px; height: 42px; font-size: 15px; }
+.app .qp-author-card strong { display: block; color: var(--primary); font: 600 16px/1.25 var(--font-sans); }
+.app .qp-author-card div > span { display: block; color: var(--subtle); font: 400 13.5px/1.3 var(--font-sans); }
+.app .qp-meta-stats {
+  order: 6; display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-wrap: wrap;
+  margin: 10px 0 -40px auto; min-height: 34px; padding: 0; border: 0;
+  color: var(--subtle); font: 400 13.5px var(--font-sans);
+}
+.app .qp-meta-stats > * { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; background: none; border: 0; padding: 0; }
+.app .qp-meta-stats > span:has(time), .app .qp-meta-stats time { display: none; }
+.app .qp-meta-stats button { width: 32px; height: 32px; justify-content: center; border-radius: 50%; color: var(--subtle); }
+.app .qp-meta-stats button:hover { background: var(--surface-soft); color: var(--primary); }
+
+.app .avatar { display: inline-grid !important; place-items: center; flex: 0 0 auto; font-weight: 600; color: #fff; line-height: 1; }
+.app .qp-question .pinned-indicator { width: auto !important; height: auto !important; white-space: nowrap; }
+.app .qp-solved-badge { display: none !important; }
+
+/* Vote = reaction pill */
+.app .qp-vote-col {
+  grid-area: votes; justify-self: start; display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 0;
+  width: max-content !important; height: 34px; margin-top: 12px; padding: 2px;
+  background: var(--primary-tint) !important; border: 0 !important; border-radius: 17px !important; position: static !important;
+}
+.app .qp-vote-btn { width: 30px; height: 30px; min-height: 0; padding: 0; display: grid; place-items: center; border-radius: 50%; background: transparent; border: 0; color: var(--primary); }
+.app .qp-vote-btn:hover { background: var(--primary-glow); }
+.app .qp-vote-btn.is-active { background: var(--primary); color: #fff; }
+.app .qp-vote-btn.is-danger { background: #e5535b; color: #fff; }
+.app .qp-score, .app .qp-answer-score { min-width: 22px; text-align: center; color: var(--primary); font: 600 14px/1 var(--font-sans); }
+.app .qp-solved-badge, .app .qp-accepted-tick { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-left: 4px; border-radius: 50%; background: #4fae4e; color: #fff; }
+
+/* Answers header */
+.app .qp-answers-head { display: flex; align-items: center; gap: 8px; margin: 10px 4px 0; padding: 0; border: 0; }
+.app .qp-answers-head h2 { margin: 0; color: var(--subtle); font: 600 14px var(--font-sans) !important; text-transform: none; }
+.app .qp-shell .pill { display: inline-flex; align-items: center; height: 22px; padding: 0 9px !important; border-radius: 11px !important; border: 0 !important; font: 600 12px var(--font-sans); background: var(--primary-tint) !important; color: var(--primary); }
+.app .qp-shell .pill--ok { background: rgba(79, 174, 78, .14) !important; color: #3f9a3e; }
+.app .qp-shell .pill--bad { background: rgba(229, 83, 91, .14) !important; color: #d4434b; }
+.app .qp-shell .empty-state { background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--bubble-shadow); color: var(--subtle); }
+.app .qp-shell .empty-state svg { color: var(--primary); }
+
+/* Answers = comment bubbles */
+.app .qp-answers-list { display: grid; gap: 8px; }
+.app .qp-answer {
+  display: grid !important; grid-template-columns: minmax(0, 1fr) !important; grid-template-areas: 'body' 'votes';
+  gap: 0; padding: 12px 14px !important; margin: 0;
+  background: var(--surface) !important; border: 0 !important; border-radius: var(--radius-lg) !important; box-shadow: var(--bubble-shadow) !important;
+}
+.app .qp-answer.is-accepted { box-shadow: inset 3px 0 0 #4fae4e, var(--bubble-shadow) !important; }
+.app .qp-answer.is-incorrect { opacity: .75; }
+.app .qp-answer-body { grid-area: body; min-width: 0; padding: 0; }
+.app .qp-vote-col--answer { margin-top: 10px; }
+.app .qp-answer-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 6px; color: var(--subtle); font: 400 13.5px var(--font-sans); }
+.app .qp-answer-meta .avatar { width: 36px; height: 36px; font-size: 13px; }
+.app .qp-answer-meta strong { color: var(--primary); font: 600 15px var(--font-sans); }
+.app .qp-answer-permalink { margin-left: auto; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: transparent; border: 0; color: var(--subtle); }
+.app .qp-accept-btn { margin-left: 6px; height: 30px; padding: 0 12px; border-radius: 15px; border: 0; background: rgba(79, 174, 78, .14); color: #3f9a3e; font: 600 13px var(--font-sans); }
+.app .qp-answer-actions { display: flex; gap: 6px; margin-top: 8px; }
+.app .qp-reply-button { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 0; border-radius: 15px; background: transparent; color: var(--primary); font: 500 14px var(--font-sans); }
+.app .qp-reply-button:hover { background: var(--primary-tint); }
+.app .qp-replies-list { display: grid; gap: 6px; margin-top: 8px; padding: 0 0 0 12px; border-left: 2px solid var(--primary); }
+.app .qp-reply { padding: 8px 12px; background: var(--surface-soft); border: 0; border-radius: 12px; box-shadow: none; }
+.app .qp-reply-meta { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; color: var(--subtle); font: 400 13px var(--font-sans); }
+.app .qp-reply-meta strong { color: var(--primary); font-weight: 600; }
+.app .qp-reply-text { font-size: 15px; }
+
+/* Answer box = Telegram message input */
+.app .qp-answer-box {
+  margin-top: 6px; padding: 12px !important;
+  background: var(--surface) !important; border: 0 !important; border-radius: var(--radius-lg) !important; box-shadow: var(--bubble-shadow) !important;
+}
+.app .qp-answer-box h3 { margin: 0 4px 10px; color: var(--subtle); font: 600 14px var(--font-sans); }
+.app .qp-answer-box form { display: grid; gap: 8px; }
+.app .qp-answerer { display: none; }
+.app .qp-answer-box textarea {
+  width: 100%; min-height: 96px; padding: 12px 14px; resize: vertical;
+  background: var(--surface-soft); border: 1.5px solid transparent; border-radius: 18px; box-shadow: none;
+  color: var(--text); font: 400 16px/1.45 var(--font-sans);
+}
+.app .qp-answer-box textarea:focus { outline: none; border-color: var(--primary); background: var(--surface); }
+.app .qp-answer-box .primary-button { justify-self: end; border-radius: 20px; padding: 0 18px; }
+.app .qp-answer-box .primary-button:disabled { opacity: .45; }
+.app .qp-auth-prompt { display: grid; justify-items: center; gap: 10px; padding: 12px 8px 6px; text-align: center; color: var(--subtle); font: 400 15px var(--font-sans); }
+.app .qp-auth-prompt p { margin: 0; }
+.app .qp-auth-prompt .primary-button { border-radius: 20px; padding: 0 22px; }
+
+/* Sidebar */
+.app .qp-sidebar { position: sticky; top: 84px; display: grid; gap: 12px; }
+.app .qp-sidebar .panel-card { padding: 14px 16px; background: var(--surface) !important; border: 0 !important; border-radius: var(--radius-lg) !important; box-shadow: var(--bubble-shadow) !important; }
+.app .qp-sidebar .section-heading { border: 0; padding: 0; margin: 0 0 8px; }
+.app .qp-sidebar .section-heading h3, .app .qp-sidebar .section-heading span { color: var(--primary); font: 600 15px var(--font-sans); text-transform: none; letter-spacing: 0; }
+.app .qp-sidebar-stats { display: grid; gap: 0; }
+.app .qp-sidebar-stats > * > *:first-child { font-weight: 400; }
+.app .qp-sidebar-stats > * { display: flex; justify-content: space-between; padding: 9px 0; border-top: 1px solid var(--line-soft); color: var(--subtle); font: 400 14.5px var(--font-sans); }
+.app .qp-sidebar-stats > *:first-child { border-top: 0; }
+.app .qp-sidebar-stats strong { color: var(--text); font: 600 14.5px var(--font-sans); }
+
+/* Shared editor bits (answer box + ask form) */
+.app .answer-editor-tools, .app .chem-toolbar, .app .latex-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0; margin: 0;
+  background: transparent !important; border: 0 !important; border-radius: 0; box-shadow: none;
+}
+.app .chem-toolbar > span:first-child, .app .latex-toolbar > strong, .app .latex-toolbar > small { color: var(--subtle); font: 600 12px var(--font-sans); text-transform: none; letter-spacing: 0; }
+.app .chem-toolbar button, .app .latex-group-tabs button, .app .latex-symbol-grid button, .app .latex-keyboard-toggle {
+  min-height: 32px; height: 32px; padding: 0 12px; border: 0 !important; border-radius: 16px !important; box-shadow: none !important;
+  background: var(--surface-soft) !important; color: var(--text); font: 500 14px var(--font-sans);
+}
+.app .chem-toolbar button:hover, .app .latex-symbol-grid button:hover { background: var(--primary-tint) !important; color: var(--primary); }
+.app .latex-keyboard-toggle, .app .latex-group-tabs button.is-active { background: var(--primary-tint) !important; color: var(--primary) !important; }
+.app .latex-keyboard-panel { padding: 10px; background: var(--surface-soft); border: 0; border-radius: 16px; box-shadow: none; }
+.app .latex-keyboard-panel .latex-symbol-grid button { background: var(--surface) !important; }
+.app .latex-group-tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; background: transparent; border: 0; padding: 0; }
+.app .latex-keyboard-preview { background: var(--surface); border: 0; border-radius: 12px; }
+.app .composer-drop-zone, .app [class*="composer-drop-zone"]:not([class*="__"]) {
+  border: 1.5px dashed var(--line-strong) !important; border-radius: 14px !important; background: transparent !important; color: var(--subtle);
+}
+.app .composer-attach-button { border: 0 !important; border-radius: 16px !important; background: var(--primary-tint) !important; color: var(--primary) !important; font: 500 14px var(--font-sans); min-height: 32px; padding: 0 12px; }
+
+.app .latex-live-preview { padding: 10px 12px; background: var(--surface-soft); border: 0; border-radius: 14px; }
+.app .latex-live-preview-label { color: var(--primary); font: 600 13px var(--font-sans); text-transform: none; letter-spacing: 0; margin-bottom: 4px; }
+.app .composer-editor-images figure { border-radius: 12px; overflow: hidden; }
+
+.app .profile-name-row h1 { font-family: var(--font-sans); }
+.app .eyebrow, .app .panel-label { text-transform: none; letter-spacing: 0; }
+
+@media (max-width: 980px) {
+  .app .qp-layout { grid-template-columns: minmax(0, 1fr); }
+  .app .qp-sidebar { position: static; }
+}
+@media (max-width: 760px) {
+  .app .qp-shell { padding: 8px 8px 96px; }
+  .app .qp-question, .app .qp-answer, .app .qp-answer-box { border-radius: 14px !important; }
+  .app .qp-meta-stats { gap: 6px; }
+}
+
+/* ── Bottom tab bar (mobile) ────────────────────────────── */
+.app .mobile-nav {
+  display: none;
+  background: var(--bar-bg);
+  backdrop-filter: saturate(180%) blur(18px);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  border-top: 1px solid var(--line);
+  box-shadow: none;
+}
+
+/* "Ko'proq" action sheet */
+.tg-sheet-backdrop { position: fixed; inset: 0; z-index: 200; background: rgba(0, 0, 0, .35); display: flex; align-items: flex-end; justify-content: center; animation: tg-fade 160ms ease-out; }
+.tg-sheet {
+  width: 100%; max-width: 520px; padding: 8px 12px calc(16px + env(safe-area-inset-bottom));
+  background: var(--bg); border-radius: 18px 18px 0 0; animation: tg-up 220ms cubic-bezier(.2, .8, .2, 1);
+}
+.tg-sheet-grip { display: block; width: 36px; height: 5px; border-radius: 3px; background: var(--line-strong); margin: 0 auto 12px; }
+.tg-sheet-group { background: var(--surface); border-radius: 14px; overflow: hidden; margin-bottom: 10px; }
+.tg-sheet-row {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 50px; padding: 0 14px;
+  background: transparent; border: 0; color: var(--text); font: 400 16px var(--font-sans); text-align: left; text-decoration: none;
+}
+.tg-sheet-row + .tg-sheet-row { box-shadow: inset 58px 1px 0 -57px var(--line); }
+.tg-sheet-row:active { background: var(--surface-soft); }
+.tg-sheet-icon { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; color: #fff; background: #3390ec; }
+.tg-sheet-row:nth-child(2) .tg-sheet-icon { background: #ee8a2b; }
+.tg-sheet-row:nth-child(3) .tg-sheet-icon { background: #4fae4e; }
+.tg-sheet-icon--dark { background: #5c6bd6 !important; }
+.tg-sheet-lang { padding: 8px; display: flex; justify-content: center; }
+.app .tg-sheet-lang .language-switcher { display: grid !important; }
+.tg-sheet-lang .language-switcher { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); background: var(--surface-soft); border-radius: 10px; padding: 2px; }
+.tg-sheet-lang .language-switcher button { height: 34px; background: transparent; border: 0; border-radius: 8px; color: var(--subtle); font: 600 14px var(--font-sans); }
+.tg-sheet-lang .language-switcher button.is-active { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+@keyframes tg-fade { from { opacity: 0; } }
+@keyframes tg-up { from { transform: translateY(100%); } }
+
+/* ── Responsive ─────────────────────────────────────────── */
+@media (max-width: 1320px) {
+  .app .brand-text small { display: none; }
+  .app .language-switcher button { min-width: 30px; }
+}
+@media (max-width: 1180px) {
+  .app .topbar { grid-template-columns: max-content minmax(0, 1fr) max-content; grid-template-areas: 'brand search actions' 'nav nav nav'; row-gap: 4px; padding-top: 10px; padding-bottom: 8px; }
+  .app .search-box { justify-self: stretch; max-width: none; }
+  .app .topnav { margin-left: -4px; }
+  .app .top-actions .primary-button { font-size: 15px; gap: 6px; padding: 0 16px; width: auto; }
+  .app #forum.layout { grid-template-columns: 230px minmax(0, 1fr); }
+  .app #forum .insights-panel { grid-column: 2; position: static; grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 860px) {
+  .app #forum.layout { display: flex; flex-direction: column; gap: 10px; padding: 10px 8px 96px; }
+  .app #forum .side-panel { position: static; width: 100%; }
+  .app #forum .side-panel .panel-section { background: transparent; box-shadow: none; padding: 0; }
+  .app #forum .rail-heading { display: none; }
+  /* Category rows become Telegram folder chips */
+  .app #forum .category-list { display: flex; gap: 6px; overflow-x: auto; margin: 0 -8px; padding: 2px 8px; scrollbar-width: none; }
+  .app #forum .category-list::-webkit-scrollbar { display: none; }
+  .app #forum .category-list button {
+    flex: 0 0 auto; display: inline-flex; gap: 6px; min-height: 34px; padding: 0 12px; border-radius: 17px;
+    background: var(--surface); color: var(--text); font: 500 14.5px var(--font-sans); box-shadow: var(--bubble-shadow);
+  }
+  .app #forum .category-list button .category-mark { display: none !important; }
+  .app #forum .category-list button strong { min-width: 20px; height: 20px; font-size: 11.5px; padding: 0 6px; }
+  .app #forum .feed { width: 100%; }
+  .app #forum .insights-panel { width: 100%; grid-template-columns: 1fr; position: static; }
+}
+@media (max-width: 760px) {
+  .app .topbar { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'brand actions' 'search search'; gap: 8px; padding: 8px 12px 10px; min-height: 0; }
+  .app .topnav, .app .language-switcher, .app .top-actions > .icon-button, .app .bell-wrap, .app .top-actions .avatar-btn, .app .user-menu-wrap, .app .staff-status-pill { display: none !important; }
+  .app .brand-icon { width: 36px; height: 36px; }
+  .app .brand-text strong { font-size: 18px; }
+  .app .brand-text small { display: block; font-size: 13px; }
+  /* Compose = round Telegram pencil-style button */
+  .app .top-actions > .primary-button {
+    display: inline-grid !important; place-items: center; width: 40px !important; height: 40px; min-height: 40px;
+    padding: 0; border-radius: 50%; font-size: 0 !important; gap: 0;
+  }
+  .app .top-actions > .primary-button svg { display: block !important; width: 22px; height: 22px; }
+  .app .search-box { height: 36px; border-radius: 18px; }
+
+  .app #forum .feed-toolbar { border-radius: 14px; padding: 12px 14px 0; }
+  .app #forum .feed-toolbar h2 { font-size: 19px; }
+  .app #forum .feed-category-note { font-size: 13px; }
+  .app #forum .toolbar-actions { margin: 6px -14px 0; padding: 0 4px; }
+  .app #forum .segmented-control { width: 100%; }
+  .app #forum .segmented-control button { flex: 1 0 auto; padding: 0 10px; font-size: 14.5px; }
+  .app #forum .density-toggle { display: none; }
+  .app #forum .topic-list { gap: 8px; }
+  .app #forum .topic-card { border-radius: 14px; padding: 12px 14px 10px; }
+  .app #forum .topic-card h2 { font-size: 16.5px; }
+  .app #forum .topic-actions { right: 8px; }
+
+  .app .mobile-nav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+    display: grid !important; grid-template-columns: repeat(5, 1fr); grid-auto-rows: auto;
+    gap: 0; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); min-height: 0;
+  }
+  .app .mobile-nav a, .app .mobile-nav button {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    min-height: 50px; padding: 0; margin: 0;
+    background: transparent !important; border: 0 !important; border-radius: 0; box-shadow: none !important;
+    color: var(--subtle); font: 500 11px/1.1 var(--font-sans); text-decoration: none;
+  }
+  .app .mobile-nav a span, .app .mobile-nav button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; padding: 0 2px; }
+  .app .mobile-nav a svg, .app .mobile-nav button svg { width: 25px; height: 25px; stroke-width: 1.8; }
+  .app .mobile-nav a.is-active, .app .mobile-nav button.is-active { color: var(--primary); }
+  .app .mobile-nav-badge {
+    position: absolute; top: 2px; left: calc(50% + 6px);
+    min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; border: 2px solid var(--surface);
+    background: #e5535b; color: #fff; font: 600 10.5px/14px var(--font-sans); text-align: center;
+  }
+
+  .app .composer-live-split { display: block; }
+  .app .composer-live-preview-pane { display: none; }
+}
+@media (min-width: 761px) { .tg-sheet-backdrop { display: none; } }
+@media (hover: none) { .app #forum .topic-actions button { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .app *, .app *::before, .app *::after, .tg-sheet, .tg-sheet-backdrop { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}

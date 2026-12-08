@@ -18,6 +18,7 @@ function Icon({ name, size = 18 }) {
     search:   "m21 21-4.3-4.3M10.8 18a7.2 7.2 0 1 1 0-14.4 7.2 7.2 0 0 1 0 14.4Z",
     flask:    "M9 3h6M9 3v7l-5 9a1 1 0 0 0 .9 1.5h12.2A1 1 0 0 0 21 19l-5-9V3M7.5 15h9",
     home:     "M3 12L12 3l9 9M5 10v9a1 1 0 0 0 1 1h4v-5h4v5h4a1 1 0 0 0 1-1v-9",
+    grid:     "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
     trophy:   "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM5 5H3v3a4 4 0 0 0 4 4M19 5h2v3a4 4 0 0 1-4 4",
     person:   "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z",
     check:    "M20 6 9 17l-5-5",
@@ -54,10 +55,10 @@ function timeAgo(iso, t) {
 }
 
 const NAV_ITEMS = [
-  { to: '/forum',        labelKey: 'nav.chat',      icon: 'home', exact: true },
-  { to: '/messages',     labelKey: 'nav.messages',  icon: 'message' },
+  { to: '/forum',        labelKey: 'nav.chat',      icon: 'home', exact: true, tab: true },
+  { to: '/messages',     labelKey: 'nav.messages',  icon: 'message', tab: true },
   { to: '/olimpiadalar', labelKey: 'nav.community', icon: 'person' },
-  { to: '/reyting',      labelKey: 'nav.ranking',   icon: 'trophy' },
+  { to: '/reyting',      labelKey: 'nav.ranking',   icon: 'trophy', tab: true },
   { to: '/asboblar',     labelKey: 'nav.tools',     icon: 'beaker' },
   { to: '/yangiliklar',  labelKey: 'nav.news',      icon: 'newspaper' },
 ];
@@ -69,6 +70,7 @@ export default function Layout({ children, theme, onThemeToggle, onCompose, quer
   const navigate = useNavigate();
   const [showAuth, setShowAuth] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unread, setUnread] = useState(0);
@@ -351,7 +353,7 @@ export default function Layout({ children, theme, onThemeToggle, onCompose, quer
 
       {/* ── Mobile bottom nav ── */}
       <nav className="mobile-nav" aria-label={t('nav.mobile')}>
-        {NAV_ITEMS.map(item => {
+        {NAV_ITEMS.filter(item => item.tab).map(item => {
           const active = item.exact
             ? location.pathname === item.to
             : location.pathname.startsWith(item.to);
@@ -362,7 +364,7 @@ export default function Layout({ children, theme, onThemeToggle, onCompose, quer
               to={item.to}
               className={`${active ? 'is-active' : ''} ${badge ? 'has-unread' : ''}`}
             >
-              <Icon name={item.icon} size={18} />
+              <Icon name={item.icon} size={22} />
               <span>{t(item.labelKey)}</span>
               {badge != null && (
                 <b className="mobile-nav-badge">{badge}</b>
@@ -377,11 +379,36 @@ export default function Layout({ children, theme, onThemeToggle, onCompose, quer
           </Link>
         ) : (
           <button type="button" onClick={() => setShowAuth(true)}>
-            <Icon name="person" size={18} />
+            <Icon name="person" size={22} />
             <span>{t('nav.login')}</span>
           </button>
         )}
+        <button type="button" className={moreOpen ? 'is-active' : ''} onClick={() => setMoreOpen(true)}>
+          <Icon name="grid" size={22} />
+          <span>{t('nav.more')}</span>
+        </button>
       </nav>
+
+      {moreOpen && (
+        <div className="tg-sheet-backdrop" onClick={() => setMoreOpen(false)}>
+          <div className="tg-sheet" role="dialog" aria-label={t('nav.more')} onClick={e => e.stopPropagation()}>
+            <span className="tg-sheet-grip" aria-hidden="true" />
+            <div className="tg-sheet-group">
+              {NAV_ITEMS.filter(item => !item.tab).map(item => (
+                <Link key={item.to} to={item.to} className="tg-sheet-row" onClick={() => setMoreOpen(false)}>
+                  <span className="tg-sheet-icon"><Icon name={item.icon} size={18} /></span>
+                  <span>{t(item.labelKey)}</span>
+                </Link>
+              ))}
+              <button type="button" className="tg-sheet-row" onClick={onThemeToggle}>
+                <span className="tg-sheet-icon tg-sheet-icon--dark"><Icon name={theme === 'light' ? 'moon' : 'sun'} size={18} /></span>
+                <span>{t('header.theme')}</span>
+              </button>
+            </div>
+            <div className="tg-sheet-group tg-sheet-lang"><LanguageSwitcher /></div>
+          </div>
+        </div>
+      )}
 
       {showAuth && <AuthModal onClose={() => setShowAuth(false)} />}
     </div>
