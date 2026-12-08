@@ -948,7 +948,7 @@ export default function App() {
   return (
     <AuthProvider>
       <Routes>
-        <Route path="/" element={<HomePage />} />
+        <Route path="/" element={<HomePage theme={theme} onThemeToggle={toggleTheme} />} />
         <Route path="/forum" element={<Forum theme={theme} onThemeToggle={toggleTheme} />} />
         <Route path="/chat" element={<Navigate to="/forum" replace />} />
         <Route path="/saved" element={<Navigate to="/forum?view=saved" replace />} />
