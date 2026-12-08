@@ -22,10 +22,16 @@ function scoreTier(score, t) {
 }
 
 function joinDate(iso, language) {
-  try {
-    const locale = { uz: 'uz-UZ', ru: 'ru-RU', en: 'en-US' }[language] || 'uz-UZ';
-    return new Date(iso).toLocaleDateString(locale, { year: 'numeric', month: 'long' });
-  } catch { return '-'; }
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '-';
+  const year = date.getFullYear();
+  if (language === 'ru') {
+    const m = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+    return `${m[date.getMonth()]} ${year}`;
+  }
+  if (language === 'en') return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long' });
+  const m = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
+  return `${year}-yil ${m[date.getMonth()]}`;
 }
 
 function Icon({ name, size = 18 }) {
@@ -743,7 +749,9 @@ export default function ProfilePage({ theme, onThemeToggle }) {
             <div className="profile-meta">
               <div className="profile-name-row">
                 <h1>{profile.name}</h1>
-                <span className="tier-pill" style={{ '--tier-color': tier.color }}>{tier.label}</span>
+                {String(tier.label).toLowerCase() !== String(profile.role || '').toLowerCase() && (
+                  <span className="tier-pill" style={{ '--tier-color': tier.color }}>{tier.label}</span>
+                )}
               </div>
               <div className="profile-username">@{profile.username}</div>
               <div className="profile-role-row">

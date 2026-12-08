@@ -317,7 +317,7 @@ const translations = {
     },
     profile: {
       notFound: 'Foydalanuvchi topilmadi',
-      since: '{{date}} dan beri',
+      since: '{{date}}dan beri',
       points: 'Ball',
       questions: 'Savol',
       answers: 'Javob',

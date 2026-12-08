@@ -119,39 +119,6 @@ export default function ReytingPage({ theme, onThemeToggle }) {
             </div>
           </div>
 
-          <div className="panel-card mastery-widget">
-            <svg width="0" height="0" style={{ position: 'absolute' }}>
-              <defs>
-                <linearGradient id="ringGradR" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stopColor="var(--primary)" />
-                  <stop offset="100%" stopColor="var(--blue)" />
-                </linearGradient>
-              </defs>
-            </svg>
-            <div className="mastery-top">
-              <div className="mastery-ring">
-                <svg width="52" height="52" viewBox="0 0 52 52">
-                  <circle className="mastery-ring-bg" cx="26" cy="26" r="18" />
-                  <circle className="mastery-ring-fill" cx="26" cy="26" r="18"
-                    style={{ stroke: 'url(#ringGradR)' }} />
-                </svg>
-                <span className="mastery-pct">78%</span>
-              </div>
-              <div className="mastery-info">
-                <strong>Elementalist</strong>
-                <span>{t('forum.masteryLevel')} · IV</span>
-              </div>
-            </div>
-            <div className="mastery-bar-wrap">
-              <div className="mastery-bar" />
-            </div>
-            <div className="mastery-stats">
-              <div className="mastery-stat"><strong>245</strong><span>{t('forum.upvotes')}</span></div>
-              <div className="mastery-stat"><strong>38</strong><span>{t('forum.answers')}</span></div>
-              <div className="mastery-stat"><strong>50</strong><span>{t('forum.shared')}</span></div>
-            </div>
-          </div>
-
           <div className="panel-card ranking-rules-card">
             <div className="section-heading">
               <h3>{t('ranking.rules')}</h3>

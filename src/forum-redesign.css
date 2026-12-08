@@ -532,6 +532,230 @@
   .app .qp-meta-stats { gap: 6px; }
 }
 
+/* ── Search focus: one ring only ────────────────────────── */
+.app .search-box input, .app .search-box input:focus, .app .search-box input:focus-visible { outline: none !important; box-shadow: none !important; border: 0 !important; background: transparent !important; }
+.app .search-box:focus-within { outline: none; }
+
+/* ── Shared Telegram cards for the other pages ─────────── */
+.app .panel-card { background: var(--surface); border: 0; border-radius: var(--radius-lg); box-shadow: var(--bubble-shadow); }
+.app .panel-card::before, .app .panel-card::after { content: none; }
+.app .section-heading h2, .app .section-heading h3 { font: 600 17px var(--font-sans) !important; letter-spacing: 0; text-transform: none; color: var(--text); }
+.app .eyebrow, .app .panel-label, .app .hero-eyebrow { color: var(--primary) !important; font: 600 13px var(--font-sans) !important; text-transform: none !important; letter-spacing: 0 !important; }
+
+/* ── Profile (Telegram profile screen) ──────────────────── */
+.app .profile-shell { max-width: 960px; margin: 0 auto; padding: 16px 16px 96px; }
+.app .profile-hero { overflow: hidden; padding: 0 !important; text-align: center; }
+.app .profile-cover {
+  height: 110px; border-radius: 0; background-size: cover; background-position: center;
+  background-color: transparent; background-image: linear-gradient(160deg, #6fc0ff 0%, #3390ec 55%, #665fff 100%);
+}
+.app .profile-header, .app .profile-header--advanced {
+  display: flex !important; flex-direction: column; align-items: center; gap: 6px;
+  margin: -54px 0 0 !important; padding: 0 20px 16px !important; text-align: center;
+}
+.app .profile-header .avatar, .app .profile-photo, .app .profile-photo .avatar {
+  width: 108px !important; height: 108px !important; border-radius: 50% !important; font-size: 38px !important;
+  box-shadow: 0 0 0 4px var(--surface) !important; border: 0 !important;
+}
+.app .profile-meta { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 4px; }
+.app .profile-name-row { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.app .profile-name-row h1 { margin: 0; font: 700 24px/1.2 var(--font-sans) !important; letter-spacing: 0; color: var(--text); }
+.app .tier-pill {
+  display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border: 0 !important; border-radius: 11px;
+  background: color-mix(in srgb, var(--tier-color, var(--primary)) 16%, transparent) !important;
+  color: var(--tier-color, var(--primary)) !important; font: 600 12px var(--font-sans) !important; text-transform: none !important; letter-spacing: 0 !important;
+}
+.app .profile-username { color: var(--primary); font: 400 15px var(--font-sans); }
+.app .profile-role-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; color: var(--subtle); font: 400 14px var(--font-sans); }
+.app .profile-role { padding: 0; border: 0 !important; background: none !important; color: var(--subtle); font: 400 14px var(--font-sans); }
+.app .profile-joined { color: var(--subtle); }
+.app .profile-headline { margin: 6px 0 0; color: var(--text); font: 400 15px/1.4 var(--font-sans); }
+.app .profile-actions { display: flex; justify-content: center; width: 100%; margin-top: 10px; }
+.app .profile-actions .primary-button { width: auto; min-width: 200px; border-radius: 20px; justify-content: center; }
+.app .profile-stats, .app .profile-stats--advanced {
+  display: grid !important; grid-template-columns: repeat(4, 1fr); gap: 0; margin: 0; padding: 12px 8px 14px !important;
+  border-top: 1px solid var(--line-soft); background: transparent;
+}
+.app .profile-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0; background: none !important; border: 0 !important; }
+.app .profile-stat strong { color: var(--text); font: 600 19px var(--font-sans) !important; }
+.app .profile-stat span { color: var(--subtle); font: 400 13px var(--font-sans) !important; text-transform: none !important; letter-spacing: 0 !important; }
+.app .profile-grid { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 12px; margin-top: 12px; align-items: start; }
+.app .profile-side { display: grid; gap: 12px; }
+.app .profile-card { padding: 14px 16px !important; text-align: left; }
+.app .profile-card::before { content: none !important; display: none !important; }
+.app .profile-card h2 { margin: 0 0 6px; color: var(--primary); font: 600 15px var(--font-sans) !important; letter-spacing: 0; }
+.app .profile-card p, .app .profile-detail-list, .app .profile-detail-list span, .app .profile-detail-list a { color: var(--text); font: 400 15px/1.45 var(--font-sans); }
+.app .profile-detail-list { display: grid; gap: 8px; }
+.app .profile-detail-list span, .app .profile-detail-list a { display: flex; align-items: center; gap: 8px; }
+.app .profile-detail-list a { color: var(--primary); }
+.app .profile-interest-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.app .profile-interest-list > * { padding: 5px 12px; border: 0 !important; border-radius: 15px; background: var(--primary-tint) !important; color: var(--primary); font: 500 14px var(--font-sans); }
+.app .profile-progress-card { border-top: 0 !important; box-shadow: var(--bubble-shadow) !important; }
+.app .profile-progress-row { display: flex; justify-content: space-between; color: var(--subtle); font: 400 14.5px var(--font-sans); }
+.app .profile-progress-row strong { color: var(--text); font-weight: 600; }
+.app .profile-progress { height: 6px; border-radius: 3px; background: var(--surface-muted); overflow: hidden; margin: 8px 0; }
+.app .profile-progress > * { height: 100%; border-radius: 3px; background: var(--primary); }
+.app .profile-main { min-width: 0; }
+.app .profile-tabs {
+  display: flex; gap: 0; margin: 0 0 10px; padding: 0 8px; border: 0 !important;
+  background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--bubble-shadow);
+}
+.app .profile-tabs button {
+  position: relative; flex: 1 1 0; min-height: 46px; border: 0 !important; border-radius: 0; background: transparent !important;
+  color: var(--subtle); font: 600 15px var(--font-sans); box-shadow: none !important;
+}
+.app .profile-tabs button.is-active { color: var(--primary); }
+.app .profile-tabs button.is-active::after { content: ''; position: absolute; left: 25%; right: 25%; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--primary); }
+.app .profile-topics { display: grid; gap: 8px; }
+.app .profile-topic-card { padding: 12px 14px !important; background: var(--surface) !important; border: 0 !important; border-radius: 14px !important; box-shadow: var(--bubble-shadow) !important; }
+.app .ptc-title { font: 600 16px/1.35 var(--font-sans) !important; color: var(--text); }
+.app .ptc-meta { color: var(--subtle); font: 400 13px var(--font-sans); }
+.app .ptc-tags .tag-chip { background: none; padding: 0; color: var(--primary); font: 400 14px var(--font-sans); }
+.app .profile-empty { padding: 32px 16px; text-align: center; color: var(--subtle); font: 400 15px var(--font-sans); background: var(--surface); border-radius: var(--radius-lg); }
+
+/* ── Ranking ────────────────────────────────────────────── */
+.app #reyting.reyting-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr) 290px; gap: 24px; align-items: start; max-width: 1240px; margin: 0 auto; padding: 24px 20px 96px; }
+.app #reyting .side-panel { display: grid; gap: 12px; position: sticky; top: 84px; background: none; border: 0; box-shadow: none; padding: 0; }
+.app #reyting .panel-section { background: var(--surface); border: 0; border-radius: var(--radius-lg); box-shadow: var(--bubble-shadow); padding: 12px 8px 8px; }
+.app #reyting .panel-section .panel-label { display: block; margin: 0 10px 6px; }
+.app #reyting .category-list { display: grid; gap: 0; }
+.app #reyting .category-list button {
+  display: flex; align-items: center; min-height: 44px; padding: 0 12px; border: 0 !important; border-radius: 12px;
+  background: transparent !important; box-shadow: none !important; color: var(--text); font: 500 15.5px var(--font-sans); text-align: left;
+}
+.app #reyting .category-list button::after, .app #reyting .category-list button::before { content: none !important; }
+.app #reyting .category-list button:hover { background: var(--surface-soft) !important; }
+.app #reyting .category-list button.is-active { background: var(--primary) !important; color: #fff; }
+.app #reyting .feed { display: grid; gap: 12px; min-width: 0; }
+.app .reyting-hero { padding: 18px 18px 14px !important; background: var(--surface) !important; border: 0 !important; border-radius: var(--radius-lg) !important; box-shadow: var(--bubble-shadow) !important; }
+.app .reyting-hero h1 { margin: 4px 0 6px; font: 700 24px/1.2 var(--font-sans) !important; letter-spacing: 0; color: var(--text); }
+.app .reyting-hero .hero-accent { color: var(--primary); background: none; -webkit-text-fill-color: currentColor; }
+.app .reyting-hero p { color: var(--subtle); font: 400 15px/1.45 var(--font-sans); margin: 0; }
+.app .tier-legend { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.app .tier-badge { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 0 !important; border-radius: 14px; background: color-mix(in srgb, var(--tier-color) 14%, transparent) !important; }
+.app .tier-label { color: var(--tier-color); font: 600 13px var(--font-sans); text-transform: none; letter-spacing: 0; }
+.app .tier-range { color: var(--subtle); font: 400 12.5px var(--font-sans); }
+.app .leaderboard { padding: 6px !important; overflow: hidden; }
+.app .lb-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.app .lb-table thead { display: none; }
+.app .lb-table tr { transition: background 120ms; }
+.app .lb-table tbody tr:hover td { background: var(--surface-soft); }
+.app .lb-table td { padding: 8px 10px; border: 0 !important; background: transparent; color: var(--text); font: 400 15px var(--font-sans); vertical-align: middle; }
+.app .lb-table td:first-child { border-radius: 12px 0 0 12px; width: 40px; text-align: center; }
+.app .lb-table td:last-child { border-radius: 0 12px 12px 0; }
+.app .lb-table tr.lb-top td { background: transparent !important; }
+.app .rank-badge { display: inline-grid; place-items: center; width: 30px; height: 30px; border: 0 !important; border-radius: 50%; color: #fff; font: 700 13px var(--font-sans); background: var(--subtle); }
+.app .rank-badge--1 { background: linear-gradient(160deg, #ffd66b, #f0a020) !important; }
+.app .rank-badge--2 { background: linear-gradient(160deg, #d9dee5, #9aa4b1) !important; }
+.app .rank-badge--3 { background: linear-gradient(160deg, #f0b48a, #c97b4a) !important; }
+.app .lb-rank-num { color: var(--subtle); font: 600 14px var(--font-sans); }
+.app .lb-user { display: flex !important; align-items: center; gap: 12px; }
+.app .lb-user .avatar { width: 42px; height: 42px; font-size: 15px; }
+.app .lb-user-info strong { display: block; color: var(--text); font: 500 15.5px var(--font-sans); }
+.app .lb-user-info > span { display: flex; align-items: center; gap: 6px; color: var(--subtle); font: 400 13px var(--font-sans); }
+.app .lb-user-info .tier-pill { height: 18px; padding: 0 7px; font-size: 11px !important; }
+.app .lb-score { color: var(--primary) !important; font-weight: 600 !important; text-align: right; white-space: nowrap; }
+.app .lb-accepted { color: var(--subtle) !important; text-align: right; }
+.app .ranking-rules-card { padding: 14px 8px 10px !important; }
+.app .ranking-rules-card .section-heading { margin: 0 10px 4px; border: 0; padding: 0; }
+.app .ranking-rules-card .section-heading h3 { color: var(--primary); font-size: 15px !important; }
+.app .ranking-rule-list { display: grid; gap: 0; }
+.app .ranking-rule-item { padding: 10px; border: 0 !important; border-radius: 12px; background: transparent !important; }
+.app .ranking-rule-item + .ranking-rule-item { box-shadow: inset 0 1px 0 var(--line-soft); border-radius: 0; }
+.app .ranking-rule-item > div { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.app .ranking-rule-item span { color: var(--text); font: 500 15px var(--font-sans); }
+.app .ranking-rule-item strong { flex-shrink: 0; padding: 2px 8px; border-radius: 10px; background: var(--primary-tint); color: var(--primary); font: 600 12.5px var(--font-sans); }
+.app .ranking-rule-item p { margin: 4px 0 0; color: var(--subtle); font: 400 14px/1.4 var(--font-sans); }
+.app .ranking-rules-note { margin: 6px 10px 2px; color: var(--subtle); font: 400 13px/1.4 var(--font-sans); }
+.app .trend--up { color: #4fae4e; } .app .trend--down { color: #e5535b; } .app .trend--same { color: var(--subtle); }
+
+/* ── Community ──────────────────────────────────────────── */
+.app .community-sites, .app .community-team-section { display: grid; gap: 10px; }
+.app .community-sites > .section-heading, .app .community-team-section > .section-heading {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin: 4px 4px 0; padding: 0; border: 0;
+}
+.app .community-sites > .section-heading h3, .app .community-team-section .section-heading h3, .app .community-team-title { order: -1; margin: 0; font: 700 22px var(--font-sans) !important; color: var(--text); }
+.app .community-sites > .section-heading .eyebrow { color: var(--subtle) !important; font-weight: 400 !important; font-size: 14px !important; }
+.app .community-site-card { padding: 16px !important; background: var(--surface) !important; border: 0 !important; border-radius: var(--radius-lg) !important; box-shadow: var(--bubble-shadow) !important; }
+.app .community-site-head { display: flex; align-items: center; gap: 14px; }
+.app .community-site-logo {
+  flex: 0 0 auto; display: grid; place-items: center; width: 64px; height: 64px; border: 0 !important; border-radius: 50% !important;
+  background: linear-gradient(160deg, #72d5fd, #2a9ef1) !important; color: #fff; font: 700 17px var(--font-sans);
+}
+.app .community-site-head h2 { margin: 2px 0 0; font: 700 19px/1.25 var(--font-sans) !important; color: var(--text); letter-spacing: 0; }
+.app .community-site-head p { margin: 2px 0 0; color: var(--subtle); font: 400 14px var(--font-sans); }
+.app .community-site-head .eyebrow { display: none; }
+.app .community-site-description, .app .community-site-card > p { margin: 12px 0 0; color: var(--text); font: 400 15.5px/1.5 var(--font-sans); }
+.app .community-meta-grid { display: grid !important; grid-template-columns: repeat(3, 1fr); gap: 0; margin: 14px 0 0; padding: 10px 0; border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); }
+.app .community-meta { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+.app .community-meta + .community-meta { box-shadow: inset 1px 0 0 var(--line-soft) !important; }
+.app .community-meta strong { color: var(--text); font: 600 20px var(--font-sans) !important; }
+.app .community-meta span { color: var(--subtle); font: 400 13px var(--font-sans) !important; text-transform: none !important; letter-spacing: 0 !important; text-align: center; }
+.app .community-site-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.app .community-site-links a {
+  display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border: 0 !important; border-radius: 18px;
+  background: var(--primary-tint) !important; color: var(--primary) !important; font: 600 14.5px var(--font-sans); text-decoration: none; box-shadow: none !important;
+}
+.app .community-site-links a.primary-button { background: var(--primary) !important; color: #fff !important; }
+/* Team = Telegram contact list */
+.app .community-team-grid { display: grid !important; grid-template-columns: 1fr 1fr; gap: 0 !important; padding: 6px; background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--bubble-shadow); }
+.app .community-member { display: flex !important; align-items: center; gap: 12px; padding: 8px 10px !important; background: transparent !important; border: 0 !important; border-radius: 12px; box-shadow: none !important; overflow: visible; }
+.app .community-member:hover { background: var(--surface-soft) !important; }
+.app .community-photo { flex: 0 0 auto; width: 56px !important; height: 56px !important; aspect-ratio: 1; object-fit: cover; object-position: center 25%; border-radius: 50% !important; }
+.app .community-member-body { min-width: 0; padding: 0 !important; }
+.app .community-member-body h3 { margin: 0 0 2px; color: var(--text); font: 600 15.5px/1.25 var(--font-sans) !important; letter-spacing: 0; }
+.app .community-achievements { margin: 0; padding: 0; list-style: none; color: var(--subtle); font: 400 13.5px/1.35 var(--font-sans); }
+.app .community-achievements li { padding: 0; }
+.app .community-achievements li::before { content: none; }
+
+/* Photo strips -> overlapping member faces */
+.app .community-preview, .app .community-hero-media {
+  display: flex !important; flex-direction: row !important; align-items: center; gap: 0 !important;
+  grid-template-columns: none !important; height: auto !important; min-height: 0 !important; margin: 14px 0 0; padding: 0 0 0 8px !important;
+  background: none !important; border: 0 !important; box-shadow: none !important; overflow: visible;
+}
+.app .community-preview img, .app .community-hero-media img {
+  width: 44px !important; height: 44px !important; max-width: none; aspect-ratio: 1; flex: 0 0 auto;
+  margin: 0 0 0 -10px !important; transform: none !important; position: static !important; object-fit: cover; object-position: center 25%;
+  border-radius: 50% !important; box-shadow: 0 0 0 2.5px var(--surface) !important; border: 0 !important;
+}
+.app .community-hero-media { order: 3; }
+.app .community-hero { background: var(--surface) !important; border: 0 !important; border-radius: var(--radius-lg) !important; box-shadow: var(--bubble-shadow) !important; padding: 18px !important; }
+.app .community-hero::before, .app .community-hero::after { content: none !important; }
+.app .community-hero h1, .app .community-hero h2 { font: 700 24px/1.2 var(--font-sans) !important; letter-spacing: 0; color: var(--text); margin: 4px 0 6px; }
+.app .community-hero p { color: var(--subtle); font: 400 15px/1.45 var(--font-sans); }
+.app .hero-eyebrow-dot { display: none !important; }
+.app .community-hero-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.app .community-hero-actions a, .app .community-hero-actions button { height: 38px; padding: 0 18px; border: 0 !important; border-radius: 19px !important; background: var(--primary-tint) !important; color: var(--primary) !important; font: 600 14.5px var(--font-sans); display: inline-flex; align-items: center; text-decoration: none; box-shadow: none !important; }
+.app .community-hero-actions .primary-button { background: var(--primary) !important; color: #fff !important; }
+.app .community-achievements li { display: block !important; padding: 0 !important; margin: 0 !important; background: none !important; line-height: 1.4; }
+.app .community-achievements { display: grid !important; gap: 1px !important; }
+.app .community-achievements li::before, .app .community-achievements li::marker { content: none !important; display: none !important; }
+
+@media (max-width: 980px) {
+  .app .profile-grid { grid-template-columns: 1fr; }
+  .app #reyting.reyting-layout { grid-template-columns: minmax(0, 1fr); padding: 10px 8px 96px; gap: 10px; }
+  .app #reyting .side-panel { position: static; }
+  .app #reyting .insights-panel { display: none !important; }
+  .app #reyting .panel-section { background: transparent; box-shadow: none; padding: 0; }
+  .app #reyting .panel-section .panel-label { display: none; }
+  .app #reyting .category-list { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -8px; padding: 2px 8px; }
+  .app #reyting .category-list button { flex: 0 0 auto; min-height: 34px; padding: 0 14px; border-radius: 17px; background: var(--surface) !important; font-size: 14.5px; box-shadow: var(--bubble-shadow) !important; white-space: nowrap; }
+  .app #reyting .category-list button.is-active { background: var(--primary) !important; }
+  .app #reyting .side-panel { display: contents; }
+  .app #reyting .ranking-rules-card { order: 5; }
+  .app .community-team-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .app .profile-shell { padding: 8px 8px 96px; }
+  .app .profile-stats, .app .profile-stats--advanced { grid-template-columns: repeat(4, 1fr) !important; }
+  .app .profile-stat strong { font-size: 17px !important; }
+  .app .profile-stat span { font-size: 12px !important; }
+  .app .lb-table td:nth-child(4), .app .lb-table td:nth-child(5) { display: none; }
+  .app .lb-table td { padding: 8px 6px; }
+  .app .community-site-card { padding: 14px !important; }
+}
+
 /* ── Bottom tab bar (mobile) ────────────────────────────── */
 .app .mobile-nav {
   display: none;
