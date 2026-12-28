@@ -1,14 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AnswerEditorTools from '../components/AnswerEditorTools';
 import AuthModal from '../components/AuthModal';
 import AttachmentGallery from '../components/AttachmentGallery';
-import ImageDropZone, { useImageDropTarget } from '../components/ImageDropZone';
+import { useImageDropTarget } from '../components/ImageDropZone';
 import Layout from '../components/Layout';
 import RichText from '../components/RichText';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { avatarBg } from '../utils/avatarColor';
+import { formatQuestionCreatedAt } from '../utils/dateTime';
 import { prepareForumImages } from '../utils/forumImage';
 
 const BACKEND = import.meta.env.VITE_API_URL || 'http://localhost:3002';
@@ -21,6 +22,8 @@ function Icon({ name, size = 18 }) {
     users: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
     image: "M21 15V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4ZM3 16l5-5 4 4 3-3 6 6M8.5 8.5h.01",
     x: "M18 6 6 18M6 6l12 12",
+    back: "m15 5-7 7 7 7",
+    formula: "M3 13h3l3 7 5-16h7",
   };
 
   return (
@@ -63,17 +66,36 @@ function upsertConversation(list, conversation) {
   });
 }
 
-function formatTime(iso) {
-  if (!iso) return '';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-  const now = new Date();
-  const sameDay = date.toDateString() === now.toDateString();
-  return new Intl.DateTimeFormat(undefined, sameDay
-    ? { hour: '2-digit', minute: '2-digit' }
-    : { month: 'short', day: 'numeric' }
-  ).format(date);
+function toDate(iso) {
+  const date = new Date(iso || NaN);
+  return Number.isNaN(date.getTime()) ? null : date;
 }
+
+function formatTime(iso) {
+  const date = toDate(iso);
+  return date ? `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}` : '';
+}
+
+// Today's chats show the time, older ones the date.
+function formatListTime(iso) {
+  const date = toDate(iso);
+  if (!date) return '';
+  if (date.toDateString() === new Date().toDateString()) return formatTime(iso);
+  return `${String(date.getDate()).padStart(2, '0')}.${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function dayLabel(iso, language, t) {
+  const date = toDate(iso);
+  if (!date) return '';
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (date.toDateString() === new Date().toDateString()) return t('messages.today');
+  if (date.toDateString() === yesterday.toDateString()) return t('messages.yesterday');
+  return formatQuestionCreatedAt(iso, language);
+}
+
+// A phone shows either the chat list or one chat, so no chat is opened (and marked as read) by itself.
+const isPhone = () => window.matchMedia('(max-width: 760px)').matches;
 
 function totalUnread(conversations) {
   return conversations.reduce((sum, item) => sum + Number(item.unread_count || 0), 0);
@@ -88,7 +110,7 @@ function emitUnreadCount(conversations) {
 export default function MessagesPage({ theme, onThemeToggle }) {
   const navigate = useNavigate();
   const { user, token, authHeaders } = useAuth();
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const [showAuth, setShowAuth] = useState(false);
   const [query, setQuery] = useState('');
   const [contacts, setContacts] = useState([]);
@@ -103,7 +125,14 @@ export default function MessagesPage({ theme, onThemeToggle }) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const draftRef = useRef(null);
-  const messagesEndRef = useRef(null);
+  const bodyRef = useRef(null);
+  const fileRef = useRef(null);
+  const stickToEndRef = useRef(true);
+  const bodyHeightRef = useRef(0);
+  const draftsRef = useRef(new Map());
+  const activeIdRef = useRef(null);
+  activeIdRef.current = activeConversationId;
+  const [toolsOpen, setToolsOpen] = useState(false);
 
   const activeConversation = useMemo(
     () => conversations.find((item) => item.id === activeConversationId) || null,
@@ -153,7 +182,7 @@ export default function MessagesPage({ theme, onThemeToggle }) {
     setConversations(next);
     emitUnreadCount(next);
     setActiveConversationId((current) => (
-      next.some((item) => item.id === current) ? current : next[0]?.id ?? null
+      next.some((item) => item.id === current) ? current : isPhone() ? null : next[0]?.id ?? null
     ));
     return next;
   }, [authHeaders, token]);
@@ -167,6 +196,7 @@ export default function MessagesPage({ theme, onThemeToggle }) {
       });
       if (!response.ok) throw new Error('messages failed');
       const data = await response.json();
+      if (activeIdRef.current !== conversationId) return;
       setMessages(Array.isArray(data.messages) ? data.messages : []);
       if (data.conversation) {
         setConversations((current) => {
@@ -210,10 +240,9 @@ export default function MessagesPage({ theme, onThemeToggle }) {
   }, [loadContacts, query, token]);
 
   useEffect(() => {
-    if (!activeConversationId) {
-      setMessages([]);
-      return;
-    }
+    setMessages([]);
+    stickToEndRef.current = true;
+    if (!activeConversationId) return;
     loadMessages(activeConversationId);
   }, [activeConversationId, loadMessages]);
 
@@ -228,9 +257,64 @@ export default function MessagesPage({ theme, onThemeToggle }) {
     return () => window.clearInterval(timer);
   }, [activeConversationId, loadConversations, loadMessages, token]);
 
+  // Only the message list scrolls, never the page. It follows new messages unless the reader has scrolled up.
+  const scrollToEnd = useCallback(() => {
+    const body = bodyRef.current;
+    if (body && stickToEndRef.current) body.scrollTop = body.scrollHeight;
+  }, []);
+
+  useLayoutEffect(scrollToEnd, [activeConversationId, messages.length, scrollToEnd]);
+
+  const hasThread = Boolean(activeConversation);
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ block: 'end' });
-  }, [activeConversationId, messages.length]);
+    if (!hasThread || !bodyRef.current) return undefined;
+    const observer = new ResizeObserver(() => {
+      scrollToEnd();
+      bodyHeightRef.current = bodyRef.current?.clientHeight || 0;
+    });
+    observer.observe(bodyRef.current);
+    return () => observer.disconnect();
+  }, [hasThread, scrollToEnd]);
+
+  // The on-screen keyboard covers part of the page; the chat shrinks to the part that stays visible.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!hasThread || !viewport) return undefined;
+    const root = document.documentElement;
+    const fit = () => {
+      if (viewport.scale > 1.01) return;
+      root.style.setProperty('--chat-height', `${viewport.height}px`);
+      if (isPhone()) window.scrollTo(0, 0);
+    };
+    fit();
+    viewport.addEventListener('resize', fit);
+    viewport.addEventListener('scroll', fit);
+    return () => {
+      viewport.removeEventListener('resize', fit);
+      viewport.removeEventListener('scroll', fit);
+      root.style.removeProperty('--chat-height');
+    };
+  }, [hasThread]);
+
+  // The field grows with the text, then scrolls inside itself.
+  useLayoutEffect(() => {
+    const field = draftRef.current;
+    if (!field) return;
+    field.style.height = 'auto';
+    field.style.height = `${Math.min(field.scrollHeight, 160)}px`;
+    scrollToEnd();
+  }, [draft, hasThread, scrollToEnd]);
+
+  // Unsent text and photos stay with the person they were meant for.
+  const latestDraftRef = useRef(null);
+  latestDraftRef.current = { draft, draftImages };
+  useLayoutEffect(() => {
+    const drafts = draftsRef.current;
+    const saved = drafts.get(activeConversationId);
+    setDraft(saved?.draft || '');
+    setDraftImages(saved?.draftImages || []);
+    return () => { drafts.set(activeConversationId, latestDraftRef.current); };
+  }, [activeConversationId]);
 
   const startConversation = async (contact) => {
     if (!user) {
@@ -277,18 +361,23 @@ export default function MessagesPage({ theme, onThemeToggle }) {
     const body = draft.trim();
     if ((!body && draftImages.length === 0) || !activeConversationId || sending) return;
 
+    const conversationId = activeConversationId;
     setSending(true);
     try {
-      const response = await fetch(`${BACKEND}/api/messages/conversations/${activeConversationId}/messages`, {
+      const response = await fetch(`${BACKEND}/api/messages/conversations/${conversationId}/messages`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...authHeaders() },
         body: JSON.stringify({ body, images: draftImages }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || 'message failed');
-      setMessages((current) => (
-        current.some((item) => item.id === data.message.id) ? current : [...current, data.message]
-      ));
+      const stillOpen = activeIdRef.current === conversationId;
+      if (stillOpen) {
+        stickToEndRef.current = true;
+        setMessages((current) => (
+          current.some((item) => item.id === data.message.id) ? current : [...current, data.message]
+        ));
+      }
       if (data.conversation) {
         setConversations((current) => {
           const updated = upsertConversation(current, data.conversation);
@@ -296,8 +385,12 @@ export default function MessagesPage({ theme, onThemeToggle }) {
           return updated;
         });
       }
-      setDraft('');
-      setDraftImages([]);
+      if (stillOpen) {
+        setDraft('');
+        setDraftImages([]);
+      } else {
+        draftsRef.current.delete(conversationId);
+      }
       setError('');
     } catch {
       setError(t('messages.sendError'));
@@ -327,7 +420,7 @@ export default function MessagesPage({ theme, onThemeToggle }) {
       onQuery={setQuery}
       searchPlaceholder={t('messages.searchUsers')}
     >
-      <main className="messages-shell">
+      <main className={`messages-shell ${user ? 'is-chat' : ''} ${hasThread ? 'has-thread' : ''}`}>
         {!user ? (
           <section className="messages-login">
             <div className="messages-login-icon">
@@ -343,11 +436,7 @@ export default function MessagesPage({ theme, onThemeToggle }) {
           <>
             <aside className="messages-sidebar">
               <div className="messages-sidebar-head">
-                <div>
-                  <span className="eyebrow">{t('messages.eyebrow')}</span>
-                  <h1>{t('messages.title')}</h1>
-                </div>
-                <span className="messages-live">{t('common.live')}</span>
+                <h1>{t('messages.title')}</h1>
               </div>
 
               <label className="messages-search">
@@ -386,17 +475,11 @@ export default function MessagesPage({ theme, onThemeToggle }) {
                         <span className="message-person-main">
                           <strong>
                             <span className="message-person-name">{conversation.otherUser.name}</span>
-                            {conversation.otherUser.online && (
-                              <small className="messages-online-pill">{t('common.live')}</small>
-                            )}
-                            {conversation.unread_count > 0 && (
-                              <small className="messages-new-pill">{t('messages.newMessage')}</small>
-                            )}
                           </strong>
                           {lastMessagePreview(conversation)}
                         </span>
                         <span className="message-person-meta">
-                          <time>{formatTime(conversation.lastMessage?.created_at || conversation.updated_at)}</time>
+                          <time>{formatListTime(conversation.lastMessage?.created_at || conversation.updated_at)}</time>
                           {conversation.unread_count > 0 && <b>{conversation.unread_count}</b>}
                         </span>
                       </button>
@@ -426,9 +509,6 @@ export default function MessagesPage({ theme, onThemeToggle }) {
                         <span className="message-person-main">
                           <strong>
                             <span className="message-person-name">{contact.name}</span>
-                            {contact.online && (
-                              <small className="messages-online-pill">{t('common.live')}</small>
-                            )}
                           </strong>
                           <span>@{contact.username} · {contact.role}</span>
                         </span>
@@ -440,10 +520,16 @@ export default function MessagesPage({ theme, onThemeToggle }) {
               </section>
             </aside>
 
-            <section className="messages-thread">
+            <section
+              className={`messages-thread ${draftDropTarget.isDragging ? 'is-dragging' : ''}`}
+              {...(activeConversation ? draftDropTarget.dropTargetProps : {})}
+            >
               {activeConversation ? (
                 <>
                   <header className="messages-thread-head">
+                    <button aria-label={t('messages.back')} className="messages-back" onClick={() => setActiveConversationId(null)} type="button">
+                      <Icon name="back" size={24} />
+                    </button>
                     <Avatar
                       image={activeConversation.otherUser.avatar_url}
                       initials={activeConversation.otherUser.initials}
@@ -452,16 +538,26 @@ export default function MessagesPage({ theme, onThemeToggle }) {
                     />
                     <div>
                       <h2>{activeConversation.otherUser.name}</h2>
-                      <span className="messages-thread-subtitle">@{activeConversation.otherUser.username} · {activeConversation.otherUser.role}</span>
-                      {activeConversation.otherUser.online && (
-                        <span className="messages-thread-presence">{t('common.live')}</span>
-                      )}
+                      <span className="messages-thread-subtitle">
+                        {activeConversation.otherUser.online && <b>{t('messages.online')}</b>}
+                        @{activeConversation.otherUser.username} · {activeConversation.otherUser.role}
+                      </span>
                     </div>
                   </header>
 
                   {error && <div className="messages-error">{error}</div>}
 
-                  <div className="messages-body">
+                  <div
+                    className="messages-body"
+                    onLoadCapture={scrollToEnd}
+                    onScroll={(event) => {
+                      const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
+                      // A change of height is not the reader scrolling.
+                      if (clientHeight !== bodyHeightRef.current) return;
+                      stickToEndRef.current = scrollHeight - scrollTop - clientHeight < 60;
+                    }}
+                    ref={bodyRef}
+                  >
                     {messagesLoading && messages.length === 0 ? (
                       <div className="messages-empty">{t('common.loading')}</div>
                     ) : messages.length === 0 ? (
@@ -471,35 +567,36 @@ export default function MessagesPage({ theme, onThemeToggle }) {
                         <span>{t('messages.emptyThreadText')}</span>
                       </div>
                     ) : (
-                      messages.map((message) => (
-                        <article
-                          className={`chat-bubble ${message.is_mine ? 'is-mine' : 'is-theirs'}`}
-                          key={message.id}
-                        >
-                          {message.body && (
-                            <RichText className="chat-bubble-text" text={message.body} />
-                          )}
-                          <AttachmentGallery images={message.images || []} />
-                          <time>{formatTime(message.created_at)}</time>
-                        </article>
-                      ))
+                      messages.map((message, index) => {
+                        const day = dayLabel(message.created_at, language, t);
+                        const newDay = day !== dayLabel(messages[index - 1]?.created_at, language, t);
+                        return (
+                          <Fragment key={message.id}>
+                            {newDay && <span className="messages-day">{day}</span>}
+                            <article className={`chat-bubble ${message.is_mine ? 'is-mine' : 'is-theirs'}`}>
+                              {message.body && (
+                                <RichText className="chat-bubble-text" text={message.body} />
+                              )}
+                              <AttachmentGallery images={message.images || []} />
+                              <time>{formatTime(message.created_at)}</time>
+                            </article>
+                          </Fragment>
+                        );
+                      })
                     )}
-                    <div ref={messagesEndRef} />
                   </div>
 
-                  <form
-                    className={`messages-composer ${draftDropTarget.isDragging ? 'is-dragging' : ''}`}
-                    onSubmit={submitMessage}
-                    {...draftDropTarget.dropTargetProps}
-                  >
-                    <AnswerEditorTools
-                      className="messages-editor-tools"
-                      onChange={setDraft}
-                      textareaRef={draftRef}
-                      value={draft}
-                    />
+                  <form className="messages-composer" onSubmit={submitMessage}>
+                    {toolsOpen && (
+                      <AnswerEditorTools
+                        className="messages-editor-tools"
+                        onChange={setDraft}
+                        textareaRef={draftRef}
+                        value={draft}
+                      />
+                    )}
                     {draftImages.length > 0 && (
-                      <div className="composer-editor-images messages-composer-images">
+                      <div className="messages-composer-images">
                         {draftImages.map((image) => (
                           <figure key={image.id}>
                             <img alt={image.name} src={image.src} />
@@ -515,25 +612,54 @@ export default function MessagesPage({ theme, onThemeToggle }) {
                       </div>
                     )}
                     <div className="messages-composer-row">
+                      <input
+                        accept="image/*"
+                        hidden
+                        multiple
+                        onChange={(event) => { draftDropTarget.addFiles(event.target.files); event.target.value = ''; }}
+                        ref={fileRef}
+                        type="file"
+                      />
+                      <button
+                        aria-label={t('messages.addPhoto')}
+                        className="messages-tool"
+                        disabled={draftDropTarget.disabled}
+                        onClick={() => fileRef.current?.click()}
+                        title={t('messages.addPhoto')}
+                        type="button"
+                      >
+                        <Icon name="image" size={22} />
+                      </button>
+                      <button
+                        aria-expanded={toolsOpen}
+                        aria-label={t('messages.formula')}
+                        className="messages-tool"
+                        onClick={() => setToolsOpen((open) => !open)}
+                        title={t('messages.formula')}
+                        type="button"
+                      >
+                        <Icon name="formula" size={22} />
+                      </button>
                       <textarea
+                        aria-label={t('messages.messagePlaceholder')}
                         ref={draftRef}
                         value={draft}
                         onChange={(event) => setDraft(event.target.value)}
                         onKeyDown={handleDraftKeyDown}
                         placeholder={t('messages.messagePlaceholder')}
-                        rows={2}
+                        rows={1}
                       />
-                      <button className="primary-button" disabled={(!draft.trim() && draftImages.length === 0) || sending} type="submit">
-                        <Icon name="send" size={17} />
-                        {sending ? t('messages.sending') : t('messages.sendMessage')}
+                      <button
+                        aria-label={sending ? t('messages.sending') : t('messages.sendMessage')}
+                        className="messages-send"
+                        disabled={(!draft.trim() && draftImages.length === 0) || sending}
+                        onMouseDown={(event) => event.preventDefault()}
+                        title={t('messages.sendMessage')}
+                        type="submit"
+                      >
+                        <Icon name="send" size={20} />
                       </button>
                     </div>
-                    <ImageDropZone
-                      className="messages-composer-footer"
-                      count={draftImages.length}
-                      onFiles={handleDraftImages}
-                      renderIcon={(size) => <Icon name="image" size={size} />}
-                    />
                   </form>
                 </>
               ) : (

@@ -258,7 +258,9 @@ export default function AnswerEditorTools({
           onClick={handleKeyboardToggle}
           type="button"
         >
-          <span aria-hidden="true">⌨</span>
+          <svg aria-hidden="true" fill="none" height="17" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="17">
+            <path d="M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1ZM7 10h.01M11 10h.01M15 10h.01M17 14h.01M7 14h.01M10 14h4" />
+          </svg>
           {t('composer.mathKeyboard')}
         </button>
       </div>
