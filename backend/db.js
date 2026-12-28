@@ -262,6 +262,7 @@ async function initSchema() {
       created_at      TIMESTAMPTZ DEFAULT NOW()
     );
     ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS images TEXT DEFAULT '[]';
+    ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS reply_to_id INTEGER REFERENCES chat_messages(id) ON DELETE SET NULL;
 
     CREATE INDEX IF NOT EXISTS idx_conversations_low  ON conversations(user_low_id, updated_at DESC);
     CREATE INDEX IF NOT EXISTS idx_conversations_high ON conversations(user_high_id, updated_at DESC);
@@ -974,6 +975,7 @@ function hydrateConversation(row) {
       images: safeJson(row.last_message_images, []),
       sender_id: row.last_message_sender_id,
       created_at: row.last_message_at,
+      read_at: row.last_message_read_at,
       is_mine: row.last_message_sender_id === row.viewer_id,
     } : null,
     unread_count: Number(row.unread_count || 0),
@@ -991,6 +993,13 @@ function hydrateChatMessage(row, viewerId) {
     read_at: row.read_at,
     created_at: row.created_at,
     is_mine: row.sender_id === viewerId,
+    reply_to: row.reply_id ? {
+      id: row.reply_id,
+      body: row.reply_body,
+      has_image: row.reply_has_image,
+      sender_name: row.reply_sender_name || '',
+      is_mine: row.reply_sender_id === viewerId,
+    } : null,
     sender: {
       id: row.sender_id,
       username: row.sender_username,
@@ -1041,11 +1050,12 @@ async function getConversationForUser(conversationId, userId) {
       m.images AS last_message_images,
       m.sender_id AS last_message_sender_id,
       m.created_at AS last_message_at,
+      m.read_at AS last_message_read_at,
       COALESCE(unread.unread_count, 0)::INTEGER AS unread_count
     FROM conversations c
     JOIN users u ON u.id = CASE WHEN c.user_low_id = $2 THEN c.user_high_id ELSE c.user_low_id END
     LEFT JOIN LATERAL (
-      SELECT id, body, images, sender_id, created_at
+      SELECT id, body, images, sender_id, created_at, read_at
       FROM chat_messages
       WHERE conversation_id = c.id
       ORDER BY id DESC
@@ -1100,11 +1110,12 @@ async function getConversationsForUser(userId) {
       m.images AS last_message_images,
       m.sender_id AS last_message_sender_id,
       m.created_at AS last_message_at,
+      m.read_at AS last_message_read_at,
       COALESCE(unread.unread_count, 0)::INTEGER AS unread_count
     FROM conversations c
     JOIN users u ON u.id = CASE WHEN c.user_low_id = $1 THEN c.user_high_id ELSE c.user_low_id END
     LEFT JOIN LATERAL (
-      SELECT id, body, images, sender_id, created_at
+      SELECT id, body, images, sender_id, created_at, read_at
       FROM chat_messages
       WHERE conversation_id = c.id
       ORDER BY id DESC
@@ -1139,9 +1150,16 @@ async function getConversationMessages(conversationId, userId, options = {}) {
       u.name AS sender_name,
       u.initials AS sender_initials,
       u.avatar_url AS sender_avatar_url,
-      u.role AS sender_role
+      u.role AS sender_role,
+      r.id AS reply_id,
+      LEFT(r.body, 1000) AS reply_body,
+      COALESCE(r.images, '[]') <> '[]' AS reply_has_image,
+      r.sender_id AS reply_sender_id,
+      ru.name AS reply_sender_name
     FROM chat_messages m
     LEFT JOIN users u ON u.id = m.sender_id
+    LEFT JOIN chat_messages r ON r.id = m.reply_to_id
+    LEFT JOIN users ru ON ru.id = r.sender_id
     WHERE m.conversation_id = $1
       AND ($2::INTEGER IS NULL OR m.id < $2)
     ORDER BY m.id DESC
@@ -1150,7 +1168,7 @@ async function getConversationMessages(conversationId, userId, options = {}) {
   return rows.reverse().map((row) => hydrateChatMessage(row, userId));
 }
 
-async function sendConversationMessage(conversationId, userId, body, images = []) {
+async function sendConversationMessage(conversationId, userId, body, images = [], replyToId = null) {
   const conversation = await q1(
     'SELECT id FROM conversations WHERE id = $1 AND (user_low_id = $2 OR user_high_id = $2)',
     [conversationId, userId]
@@ -1158,15 +1176,27 @@ async function sendConversationMessage(conversationId, userId, body, images = []
   if (!conversation) return null;
 
   const row = await q1(`
-    INSERT INTO chat_messages (conversation_id, sender_id, body, images)
-    VALUES ($1, $2, $3, $4)
+    INSERT INTO chat_messages (conversation_id, sender_id, body, images, reply_to_id)
+    VALUES ($1, $2, $3, $4, (SELECT id FROM chat_messages WHERE id = $5 AND conversation_id = $1))
     RETURNING *
-  `, [conversationId, userId, body, JSON.stringify(images)]);
+  `, [conversationId, userId, body, JSON.stringify(images), replyToId]);
   await pool.query('UPDATE conversations SET updated_at = NOW() WHERE id = $1', [conversationId]);
 
   const sender = await q1('SELECT username, name, initials, avatar_url, role FROM users WHERE id = $1', [userId]);
+  const reply = row.reply_to_id && await q1(`
+    SELECT
+      r.id AS reply_id,
+      LEFT(r.body, 1000) AS reply_body,
+      COALESCE(r.images, '[]') <> '[]' AS reply_has_image,
+      r.sender_id AS reply_sender_id,
+      ru.name AS reply_sender_name
+    FROM chat_messages r
+    LEFT JOIN users ru ON ru.id = r.sender_id
+    WHERE r.id = $1
+  `, [row.reply_to_id]);
   return hydrateChatMessage({
     ...row,
+    ...reply,
     sender_username: sender?.username,
     sender_name: sender?.name,
     sender_initials: sender?.initials,

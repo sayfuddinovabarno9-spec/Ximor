@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import PreviewText from '../components/PreviewText';
 import Layout from '../components/Layout';
 import { useAuth } from '../context/AuthContext';
 import { avatarBg } from '../utils/avatarColor';
@@ -845,7 +846,7 @@ export default function ProfilePage({ theme, onThemeToggle }) {
                          role="button" tabIndex={0}
                          onClick={() => navigate(`/q/${topic.id}`)}
                          onKeyDown={e => e.key === 'Enter' && navigate(`/q/${topic.id}`)}>
-                      <div className="ptc-title">{topic.title}</div>
+                      <div className="ptc-title"><PreviewText text={topic.title} /></div>
                       <div className="ptc-meta">
                         <span className="ptc-badge"
                               style={{

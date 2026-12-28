@@ -1305,3 +1305,41 @@ a.home-list-row:hover { background: var(--surface-soft); }
 .app .messages-shell .avatar__status::before, .app .messages-shell .avatar__status::after { content: none; }
 .app .chat-bubble .attachment-gallery figure { margin: 0; border: 0; border-radius: 10px; background: none; overflow: hidden; }
 .app .chat-bubble .attachment-gallery img { display: block; width: 100%; height: auto; max-height: 380px; aspect-ratio: auto; object-fit: cover; }
+
+/* Formulas inside one-line previews keep the size of the text around them */
+.app :is(.home-post-title, .home-post-text, .message-preview, .chat-quote, .qp-title, h2) .katex { font-size: 1.05em; }
+.app .home-post-text .latex-span, .app .message-preview .latex-span { display: inline; }
+
+/* ── Chat: replies and ticks ── */
+.app .messages-body { overflow-x: hidden; }
+.app .chat-bubble { position: relative; touch-action: pan-y; }
+.app .chat-meta { display: inline-flex; align-items: center; gap: 3px; }
+.app .chat-ticks { display: inline-flex; color: var(--subtle); }
+.app .chat-bubble .chat-ticks { color: #4d6e8c; }
+.app .chat-ticks.is-seen, .app .chat-bubble .chat-ticks.is-seen { color: var(--primary); }
+.app[data-theme="dark"] .chat-bubble .chat-ticks { color: #a9c7e2; }
+.app[data-theme="dark"] .chat-bubble .chat-ticks.is-seen { color: #7fd0ff; }
+.app .message-person-meta time { display: inline-flex; align-items: center; gap: 3px; }
+
+.app .chat-quote { display: block; min-width: 0; overflow: hidden; padding: 4px 10px; border: 0; border-left: 3px solid var(--primary); border-radius: 6px; background: var(--primary-tint); color: var(--text); text-align: left; }
+.app .chat-quote b, .app .chat-quote > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 14px/1.4 var(--font-sans); }
+.app .chat-quote b { color: var(--primary); font-weight: 600; }
+.app .chat-bubble .chat-quote { flex: 1 0 100%; width: 100%; max-width: 100%; margin: 1px 0 4px; cursor: pointer; }
+.app[data-theme="dark"] .chat-bubble.is-mine .chat-quote { border-color: #a9d6fa; background: rgba(255, 255, 255, .1); }
+.app[data-theme="dark"] .chat-bubble.is-mine .chat-quote b { color: #a9d6fa; }
+
+.app .chat-reply { position: absolute; bottom: 0; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: var(--surface); color: var(--primary); opacity: 0; pointer-events: none; cursor: pointer; }
+.app .is-mine > .chat-reply { right: calc(100% + 6px); }
+.app .is-theirs > .chat-reply { left: calc(100% + 6px); }
+.app .chat-bubble.is-picked > .chat-reply, .app .chat-reply:focus-visible { opacity: 1; pointer-events: auto; }
+@media (hover: hover) {
+  .app .chat-bubble:hover > .chat-reply { opacity: 1; pointer-events: auto; }
+  /* Bridges the gap, so the button stays while the pointer moves to it */
+  .app .chat-reply::before { content: ""; position: absolute; inset: 0 -8px; }
+}
+
+.app .messages-reply { display: flex; align-items: center; gap: 10px; padding-left: 10px; color: var(--primary); }
+.app .messages-reply > svg { flex: 0 0 auto; }
+.app .messages-reply .chat-quote { flex: 1 1 auto; }
+.app .message-person-main .message-preview span { display: inline; overflow: visible; }
+.app .chat-bubble :is(.chem-formula, .chem-part, .chem-arrow, .chem-plus, .chem-state) { font: inherit; color: inherit; }

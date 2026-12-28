@@ -4,7 +4,7 @@ import BrandMark from "../components/BrandMark";
 import LanguageSwitcher from "../components/LanguageSwitcher";
 import { useLanguage } from "../context/LanguageContext";
 import JournalFeed from "../components/JournalFeed";
-import { formatChemicalText } from "../utils/chemistryText";
+import PreviewText from "../components/PreviewText";
 
 const BACKEND = import.meta.env.VITE_API_URL || "http://localhost:3002";
 
@@ -103,8 +103,8 @@ export default function HomePage({ theme = "light", onThemeToggle }) {
                   <span className="home-post-author">{topic.author}</span>
                   {topic.solved && <span className="home-post-solved">✓</span>}
                 </span>
-                <strong className="home-post-title">{formatChemicalText(topic.title)}</strong>
-                {topic.summary && <span className="home-post-text">{topic.summary}</span>}
+                <strong className="home-post-title"><PreviewText text={topic.title} /></strong>
+                {topic.summary && <span className="home-post-text"><PreviewText text={topic.summary} /></span>}
                 <span className="home-post-foot">
                   <span className="home-post-tags">{(topic.tags || []).slice(0, 3).map(tag => `#${tag}`).join(" ")}</span>
                   <span className="home-post-stats">↑ {compact(topic.score)} · {topic.answers} {t("forum.answers")}</span>

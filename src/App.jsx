@@ -25,6 +25,7 @@ import HomePage from "./pages/HomePage";
 import MessagesPage from "./pages/MessagesPage";
 import { avatarBg } from "./utils/avatarColor";
 import copyToClipboard from "./utils/copyToClipboard";
+import PreviewText from "./components/PreviewText";
 import { formatChemicalText } from "./utils/chemistryText";
 import { formatQuestionCreatedAt } from "./utils/dateTime";
 import { mergeAnswerIntoList } from "./utils/forumAnswers";
@@ -422,7 +423,7 @@ function TopicCard({ density, onOpen, onSave, onVote, onTagClick, topic, votePen
           {topic.solved && <span className="topic-solved" aria-label={t('common.solved')}><Icon name="check" size={14} /></span>}
         </div>
 
-        <h2>{formatChemicalText(topic.title)}</h2>
+        <h2><PreviewText text={topic.title} /></h2>
         <div className="question-content">
           <RichText className="topic-summary" text={topic.summary} />
           <AttachmentGallery images={topic.images} />
@@ -521,7 +522,7 @@ function ThreadDrawer({
         <div className="drawer-header">
           <div>
             <span className="eyebrow">{t('forum.discussion')}</span>
-            <h2>{topic.title}</h2>
+            <h2><PreviewText text={topic.title} /></h2>
           </div>
           <button aria-label={t('common.close')} className="icon-button" title={t('common.close')} onClick={onClose}>
             <Icon name="close" size={19} />

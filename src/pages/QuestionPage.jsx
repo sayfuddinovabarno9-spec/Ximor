@@ -16,6 +16,7 @@ import { formatChemicalText } from '../utils/chemistryText';
 import { mergeAnswerIntoList } from '../utils/forumAnswers';
 import { prepareForumImages } from '../utils/forumImage';
 import { clearDraft, loadDraft, saveDraft } from '../utils/drafts';
+import PreviewText from '../components/PreviewText';
 import QuoteSelection from '../components/QuoteSelection';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:3002';
@@ -1293,7 +1294,7 @@ export default function QuestionPage() {
                 )}
               </div>
 
-              <h1 className="qp-title">{formatChemicalText(topic.title)}</h1>
+              <h1 className="qp-title"><PreviewText text={topic.title} /></h1>
               <div className="question-content" data-quote-author={topic.author} data-quote-target="question">
                 <RichText text={topic.summary} className="qp-summary" />
                 <AttachmentGallery images={topic.images} size="large" />

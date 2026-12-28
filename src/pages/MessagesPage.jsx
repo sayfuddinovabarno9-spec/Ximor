@@ -5,6 +5,7 @@ import AuthModal from '../components/AuthModal';
 import AttachmentGallery from '../components/AttachmentGallery';
 import { useImageDropTarget } from '../components/ImageDropZone';
 import Layout from '../components/Layout';
+import PreviewText from '../components/PreviewText';
 import RichText from '../components/RichText';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -24,6 +25,9 @@ function Icon({ name, size = 18 }) {
     x: "M18 6 6 18M6 6l12 12",
     back: "m15 5-7 7 7 7",
     formula: "M3 13h3l3 7 5-16h7",
+    reply: "m9 7-5 5 5 5M4 12h10a6 6 0 0 1 6 6v1",
+    sent: "m5 12.5 4.5 4.5L19 7",
+    seen: "m1.5 12.5 4.5 4.5L15.5 7M11.5 16l1 1L22 7",
   };
 
   return (
@@ -54,6 +58,57 @@ function Avatar({ image, initials, name, online = false }) {
       {online && <span className="avatar__status" />}
     </span>
   );
+}
+
+// One tick: sent. Two ticks: the other person has opened the chat and seen it.
+function Ticks({ readAt }) {
+  const { t } = useLanguage();
+  const label = t(readAt ? 'messages.seen' : 'messages.sent');
+  return (
+    <span aria-label={label} className={`chat-ticks ${readAt ? 'is-seen' : ''}`} role="img" title={label}>
+      <Icon name={readAt ? 'seen' : 'sent'} size={17} />
+    </span>
+  );
+}
+
+function ReplySnippet({ reply }) {
+  const { t } = useLanguage();
+  return (
+    <>
+      <b>{reply.sender_name}</b>
+      <span>{reply.body ? <PreviewText chemistry={false} text={reply.body} /> : t('composer.image')}</span>
+    </>
+  );
+}
+
+// Swiping a message to the left on a phone answers it, as in Telegram.
+function swipeToReply(onReply) {
+  let start = null;
+  let shift = 0;
+  const finish = (event) => {
+    const bubble = event.currentTarget;
+    bubble.style.transform = '';
+    if (start && shift < -50 && event.type === 'touchend') onReply();
+    start = null;
+    shift = 0;
+  };
+  return {
+    onTouchStart: (event) => {
+      if (event.touches.length !== 1 || event.target.closest('.katex-display, table, pre')) return;
+      start = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+    },
+    onTouchMove: (event) => {
+      if (!start) return;
+      const x = event.touches[0].clientX - start.x;
+      const y = event.touches[0].clientY - start.y;
+      if (!shift && Math.abs(y) > 10 && Math.abs(y) > Math.abs(x)) { start = null; return; }
+      if (!shift && x > -12) return;
+      shift = Math.max(-72, Math.min(0, x));
+      event.currentTarget.style.transform = `translateX(${shift}px)`;
+    },
+    onTouchEnd: finish,
+    onTouchCancel: finish,
+  };
 }
 
 function upsertConversation(list, conversation) {
@@ -123,6 +178,8 @@ export default function MessagesPage({ theme, onThemeToggle }) {
   const [draft, setDraft] = useState('');
   const [draftImages, setDraftImages] = useState([]);
   const [sending, setSending] = useState(false);
+  const [replyTo, setReplyTo] = useState(null);
+  const [pickedId, setPickedId] = useState(null);
   const [error, setError] = useState('');
   const draftRef = useRef(null);
   const bodyRef = useRef(null);
@@ -150,7 +207,7 @@ export default function MessagesPage({ theme, onThemeToggle }) {
     return (
       <span className="message-preview">
         <b>{sender}</b>
-        {text}
+        <PreviewText chemistry={false} text={text} />
       </span>
     );
   };
@@ -248,13 +305,20 @@ export default function MessagesPage({ theme, onThemeToggle }) {
 
   useEffect(() => {
     if (!token) return undefined;
-    const timer = window.setInterval(() => {
+    // Loading messages marks them as seen, so a tab in the background only refreshes the list.
+    const refresh = () => {
       loadConversations().catch(() => {});
-      if (activeConversationId) {
+      if (activeConversationId && !document.hidden) {
         loadMessages(activeConversationId, { silent: true });
       }
-    }, 4500);
-    return () => window.clearInterval(timer);
+    };
+    const onVisible = () => { if (!document.hidden) refresh(); };
+    const timer = window.setInterval(refresh, 4500);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [activeConversationId, loadConversations, loadMessages, token]);
 
   // Only the message list scrolls, never the page. It follows new messages unless the reader has scrolled up.
@@ -303,18 +367,40 @@ export default function MessagesPage({ theme, onThemeToggle }) {
     field.style.height = 'auto';
     field.style.height = `${Math.min(field.scrollHeight, 160)}px`;
     scrollToEnd();
-  }, [draft, hasThread, scrollToEnd]);
+  }, [draft, hasThread, replyTo, scrollToEnd]);
 
   // Unsent text and photos stay with the person they were meant for.
   const latestDraftRef = useRef(null);
-  latestDraftRef.current = { draft, draftImages };
+  latestDraftRef.current = { draft, draftImages, replyTo };
   useLayoutEffect(() => {
     const drafts = draftsRef.current;
     const saved = drafts.get(activeConversationId);
     setDraft(saved?.draft || '');
     setDraftImages(saved?.draftImages || []);
+    setReplyTo(saved?.replyTo || null);
+    setPickedId(null);
     return () => { drafts.set(activeConversationId, latestDraftRef.current); };
   }, [activeConversationId]);
+
+  const startReply = (message) => {
+    setReplyTo({
+      id: message.id,
+      body: message.body,
+      sender_name: message.sender.name,
+    });
+    setPickedId(null);
+    draftRef.current?.focus();
+  };
+
+  const showMessage = (messageId) => {
+    const bubble = document.getElementById(`message-${messageId}`);
+    if (!bubble) return;
+    stickToEndRef.current = false;
+    const body = bodyRef.current;
+    const offset = bubble.getBoundingClientRect().top - body.getBoundingClientRect().top;
+    body.scrollTo({ top: body.scrollTop + offset - (body.clientHeight - bubble.offsetHeight) / 2, behavior: 'smooth' });
+    bubble.animate?.([{ filter: 'brightness(.82)' }, { filter: 'brightness(.82)', offset: 0.6 }, { filter: 'none' }], 1400);
+  };
 
   const startConversation = async (contact) => {
     if (!user) {
@@ -367,7 +453,7 @@ export default function MessagesPage({ theme, onThemeToggle }) {
       const response = await fetch(`${BACKEND}/api/messages/conversations/${conversationId}/messages`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...authHeaders() },
-        body: JSON.stringify({ body, images: draftImages }),
+        body: JSON.stringify({ body, images: draftImages, replyTo: replyTo?.id }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || 'message failed');
@@ -388,6 +474,7 @@ export default function MessagesPage({ theme, onThemeToggle }) {
       if (stillOpen) {
         setDraft('');
         setDraftImages([]);
+        setReplyTo(null);
       } else {
         draftsRef.current.delete(conversationId);
       }
@@ -405,6 +492,11 @@ export default function MessagesPage({ theme, onThemeToggle }) {
   };
 
   const handleDraftKeyDown = (event) => {
+    if (event.key === 'Escape' && replyTo) {
+      event.preventDefault();
+      setReplyTo(null);
+      return;
+    }
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault();
       sendMessage();
@@ -479,7 +571,10 @@ export default function MessagesPage({ theme, onThemeToggle }) {
                           {lastMessagePreview(conversation)}
                         </span>
                         <span className="message-person-meta">
-                          <time>{formatListTime(conversation.lastMessage?.created_at || conversation.updated_at)}</time>
+                          <time>
+                            {conversation.lastMessage?.is_mine && <Ticks readAt={conversation.lastMessage.read_at} />}
+                            {formatListTime(conversation.lastMessage?.created_at || conversation.updated_at)}
+                          </time>
                           {conversation.unread_count > 0 && <b>{conversation.unread_count}</b>}
                         </span>
                       </button>
@@ -573,12 +668,38 @@ export default function MessagesPage({ theme, onThemeToggle }) {
                         return (
                           <Fragment key={message.id}>
                             {newDay && <span className="messages-day">{day}</span>}
-                            <article className={`chat-bubble ${message.is_mine ? 'is-mine' : 'is-theirs'}`}>
+                            <article
+                              className={`chat-bubble ${message.is_mine ? 'is-mine' : 'is-theirs'} ${pickedId === message.id ? 'is-picked' : ''}`}
+                              id={`message-${message.id}`}
+                              onClick={() => setPickedId((current) => (current === message.id ? null : message.id))}
+                              {...swipeToReply(() => startReply(message))}
+                            >
+                              {message.reply_to && (
+                                <button
+                                  className="chat-quote"
+                                  onClick={(event) => { event.stopPropagation(); showMessage(message.reply_to.id); }}
+                                  type="button"
+                                >
+                                  <ReplySnippet reply={message.reply_to} />
+                                </button>
+                              )}
                               {message.body && (
                                 <RichText className="chat-bubble-text" text={message.body} />
                               )}
                               <AttachmentGallery images={message.images || []} />
-                              <time>{formatTime(message.created_at)}</time>
+                              <span className="chat-meta">
+                                <time>{formatTime(message.created_at)}</time>
+                                {message.is_mine && <Ticks readAt={message.read_at} />}
+                              </span>
+                              <button
+                                aria-label={t('messages.reply')}
+                                className="chat-reply"
+                                onClick={(event) => { event.stopPropagation(); startReply(message); }}
+                                title={t('messages.reply')}
+                                type="button"
+                              >
+                                <Icon name="reply" size={18} />
+                              </button>
                             </article>
                           </Fragment>
                         );
@@ -594,6 +715,15 @@ export default function MessagesPage({ theme, onThemeToggle }) {
                         textareaRef={draftRef}
                         value={draft}
                       />
+                    )}
+                    {replyTo && (
+                      <div className="messages-reply">
+                        <Icon name="reply" size={22} />
+                        <div className="chat-quote"><ReplySnippet reply={replyTo} /></div>
+                        <button aria-label={t('messages.cancelReply')} className="messages-tool" onClick={() => setReplyTo(null)} title={t('messages.cancelReply')} type="button">
+                          <Icon name="x" size={20} />
+                        </button>
+                      </div>
                     )}
                     {draftImages.length > 0 && (
                       <div className="messages-composer-images">

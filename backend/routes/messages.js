@@ -105,7 +105,9 @@ router.post('/conversations/:id/messages', async (req, res, next) => {
     if (!body && images.length === 0) return res.status(400).json({ error: 'Xabar matni yoki rasm kerak' });
 
     const conversationId = Number(req.params.id);
-    const message = await db.sendConversationMessage(conversationId, req.user.id, body, images);
+    const replyTo = Number(req.body?.replyTo);
+    const replyToId = Number.isInteger(replyTo) && replyTo > 0 && replyTo < 2 ** 31 ? replyTo : null;
+    const message = await db.sendConversationMessage(conversationId, req.user.id, body, images, replyToId);
     if (!message) return res.status(404).json({ error: 'Suhbat topilmadi' });
 
     const conversation = await db.getConversationForUser(conversationId, req.user.id);

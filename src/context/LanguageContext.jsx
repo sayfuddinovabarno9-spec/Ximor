@@ -178,6 +178,10 @@ const translations = {
       sending: 'Yuborilmoqda…',
     },
     messages: {
+      reply: "Javob berish",
+      cancelReply: "Javobni bekor qilish",
+      sent: "Yuborildi",
+      seen: "O'qildi",
       online: "onlayn",
       today: "Bugun",
       yesterday: "Kecha",
@@ -818,6 +822,10 @@ const translations = {
       sending: 'Отправка…',
     },
     messages: {
+      reply: "Ответить",
+      cancelReply: "Отменить ответ",
+      sent: "Отправлено",
+      seen: "Прочитано",
       online: "онлайн",
       today: "Сегодня",
       yesterday: "Вчера",
@@ -1458,6 +1466,10 @@ const translations = {
       sending: 'Sending…',
     },
     messages: {
+      reply: "Reply",
+      cancelReply: "Cancel reply",
+      sent: "Sent",
+      seen: "Seen",
       online: "online",
       today: "Today",
       yesterday: "Yesterday",
