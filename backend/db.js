@@ -807,6 +807,7 @@ async function getUserAnswers(username) {
   return rows;
 }
 
+// The role is not editable here: only staff can change it, from the admin panel.
 async function updateUserProfile(userId, fields) {
   const current = await q1('SELECT id, name FROM users WHERE id = $1', [userId]);
   if (!current) return null;
@@ -814,7 +815,6 @@ async function updateUserProfile(userId, fields) {
   const clean = {
     username: String(fields.username || '').toLowerCase().trim(),
     name: String(fields.name || '').trim(),
-    role: normalizeUserRole(fields.role, 'Shogird'),
     headline: String(fields.headline || '').trim(),
     bio: String(fields.bio || '').trim(),
     location: String(fields.location || '').trim(),
@@ -837,23 +837,21 @@ async function updateUserProfile(userId, fields) {
     SET username = $1,
         name = $2,
         initials = $3,
-        role = $4,
-        headline = $5,
-        bio = $6,
-        location = $7,
-        website = $8,
-        study_goal = $9,
-        avatar_url = $10,
-        cover_url = $11,
-        interests = $12
-    WHERE id = $13
+        headline = $4,
+        bio = $5,
+        location = $6,
+        website = $7,
+        study_goal = $8,
+        avatar_url = $9,
+        cover_url = $10,
+        interests = $11
+    WHERE id = $12
     RETURNING id, username, name, initials, role, score, email, is_admin, is_moderator, banned_at,
               bio, avatar_url, cover_url, headline, location, website, study_goal, interests
   `, [
     clean.username,
     clean.name.slice(0, 80),
     initials,
-    clean.role,
     clean.headline.slice(0, 120),
     clean.bio.slice(0, 600),
     clean.location.slice(0, 80),

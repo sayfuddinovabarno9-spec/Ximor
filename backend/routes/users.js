@@ -50,7 +50,6 @@ router.patch('/me/profile', requireAuth, async (req, res, next) => {
     const profile = await db.updateUserProfile(req.user.id, {
       username,
       name,
-      role: cleanText(req.body?.role, 80) || 'Shogird',
       headline: cleanText(req.body?.headline, 120),
       bio: cleanText(req.body?.bio, 600),
       location: cleanText(req.body?.location, 80),
