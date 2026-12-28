@@ -9,6 +9,7 @@ const tournamentsRoutes   = require('./routes/tournaments');
 const leaderboardRoutes   = require('./routes/leaderboard');
 const notificationsRoutes = require('./routes/notifications');
 const newsRoutes           = require('./routes/news');
+const { getJournalFeed }   = require('./journals');
 const adminRoutes          = require('./routes/admin');
 const messagesRoutes       = require('./routes/messages');
 
@@ -73,6 +74,7 @@ async function start() {
     const server = app.listen(PORT, HOST, () => {
       console.log(`\n🧪 CHEMOLYMP.UZ API → http://${HOST}:${PORT}`);
       console.log(`🔒 CORS: ${ALLOWED_ORIGIN} + chemolymp.uz + *.vercel.app + localhost`);
+      getJournalFeed(); // start collecting papers before the first visitor asks
       resolve();
     });
     server.on('error', reject);

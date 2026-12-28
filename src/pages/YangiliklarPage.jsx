@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import JournalFeed from '../components/JournalFeed';
 import Layout from '../components/Layout';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -80,6 +81,7 @@ function NewsCard({ article, idx }) {
 
 export default function YangiliklarPage({ theme, onThemeToggle }) {
   const { t } = useLanguage();
+  const [tab, setTab] = useState('journals');
   const [articles, setArticles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -104,11 +106,18 @@ export default function YangiliklarPage({ theme, onThemeToggle }) {
         <div className="news-header">
           <div className="news-header-text">
             <h1>{t('news.title')}</h1>
-            <p>{t('news.intro')}</p>
+            <p>{t(tab === 'journals' ? 'news.papersIntro' : 'news.intro')}</p>
+          </div>
+          <div className="news-tabs" role="tablist">
+            {['journals', 'news'].map((name) => (
+              <button aria-selected={tab === name} key={name} onClick={() => setTab(name)} role="tab" type="button">
+                {t(`news.${name}Tab`)}
+              </button>
+            ))}
           </div>
         </div>
 
-        {error ? (
+        {tab === 'journals' ? <JournalFeed /> : error ? (
           <div className="news-error">{t('news.error')}</div>
         ) : (
           <div className="news-grid">

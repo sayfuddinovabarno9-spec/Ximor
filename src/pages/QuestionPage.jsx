@@ -15,6 +15,8 @@ import { formatQuestionCreatedAt } from '../utils/dateTime';
 import { formatChemicalText } from '../utils/chemistryText';
 import { mergeAnswerIntoList } from '../utils/forumAnswers';
 import { prepareForumImages } from '../utils/forumImage';
+import { clearDraft, loadDraft, saveDraft } from '../utils/drafts';
+import QuoteSelection from '../components/QuoteSelection';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:3002';
 
@@ -38,6 +40,12 @@ function getQuestionUrl(questionId) {
 
 function getAnswerUrl(questionId, answerId) {
   return `${getQuestionUrl(questionId)}#answer-${answerId}`;
+}
+
+function appendQuote(draft, { author, text }) {
+  const lines = text.split('\n').map((line) => `> ${line}`.trimEnd());
+  const quote = [`> **${author}:**`, ...lines].join('\n');
+  return `${draft.trim() ? `${draft.trimEnd()}\n\n` : ''}${quote}\n\n`;
 }
 
 function mergeReplyIntoAnswers(answersList = [], answerId, reply) {
@@ -153,11 +161,10 @@ function EditQuestionModal({ onClose, onSubmit, topic }) {
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <div className="modal-backdrop">
       <form
         aria-modal="true"
         className="composer-modal composer-modal--split question-edit-modal"
-        onClick={(event) => event.stopPropagation()}
         onSubmit={submit}
         role="dialog"
       >
@@ -364,7 +371,10 @@ function FocusedAnswerComposer({
     document.body.style.overflow = 'hidden';
 
     const focusTimer = window.setTimeout(() => {
-      textareaRef.current?.focus();
+      const field = textareaRef.current;
+      if (!field) return;
+      field.focus();
+      field.setSelectionRange(field.value.length, field.value.length);
     }, 180);
 
     const handleKeyDown = (event) => {
@@ -380,11 +390,10 @@ function FocusedAnswerComposer({
   }, [onClose]);
 
   return (
-    <div className="focus-editor-backdrop" onClick={onClose}>
+    <div className="focus-editor-backdrop">
       <form
         aria-modal="true"
         className="focus-editor-shell"
-        onClick={(event) => event.stopPropagation()}
         onSubmit={onSubmit}
         role="dialog"
       >
@@ -490,7 +499,7 @@ export default function QuestionPage() {
   const [topic, setTopic]       = useState(null);
   const [loading, setLoading]   = useState(true);
   const [error, setError]       = useState('');
-  const [answer, setAnswer]     = useState('');
+  const [answer, setAnswerText] = useState('');
   const [answerImages, setAnswerImages] = useState([]);
   const [replyingTo, setReplyingTo] = useState(null);
   const [replyDrafts, setReplyDrafts] = useState({});
@@ -511,6 +520,21 @@ export default function QuestionPage() {
   const answerRef               = useRef(null);
   const copiedTimerRef          = useRef(null);
   const highlightTimerRef       = useRef(null);
+
+  // Unsent text is kept per person and per question, so closing or reloading the page doesn't lose it.
+  const draftOwner = user?.id ?? 'guest';
+  const answerDraftKey = `answer:${draftOwner}:${id}`;
+  const replyDraftKey = (answerId) => `reply:${draftOwner}:${answerId}`;
+
+  const setAnswer = (text) => {
+    setAnswerText(text);
+    if (text.trim()) saveDraft(answerDraftKey, text);
+    else clearDraft(answerDraftKey);
+  };
+
+  useEffect(() => {
+    setAnswerText(loadDraft(answerDraftKey) || '');
+  }, [answerDraftKey]);
 
   const showToast = (msg) => {
     setToast(msg);
@@ -859,7 +883,6 @@ export default function QuestionPage() {
     } : prev);
     setAnswer('');
     setAnswerImages([]);
-    showToast(t('forum.answerSent'));
 
     try {
       const response = await fetch(`${API}/api/forum/topics/${id}/answers`, {
@@ -875,8 +898,20 @@ export default function QuestionPage() {
           answersList: mergeAnswerIntoList(prev.answersList, result.answer),
         } : prev);
       }
-    } catch { /* optimistic update already applied */ }
+    } catch {
+      // Not saved on the server: take it off the page and give the text back.
+      setTopic(prev => {
+        if (!prev) return prev;
+        const answersList = prev.answersList.filter(a => a.id !== optimisticId);
+        return { ...prev, answers: answersList.length, answersList };
+      });
+      setAnswer(text);
+      setAnswerImages(images);
+      showToast(t('question.genericError'));
+      return false;
+    }
     finally { setBusy(false); }
+    showToast(t('forum.answerSent'));
     return true;
   };
 
@@ -887,13 +922,29 @@ export default function QuestionPage() {
 
   const updateReplyDraft = (answerId, value) => {
     setReplyDrafts(prev => ({ ...prev, [answerId]: value }));
+    if (value.trim()) saveDraft(replyDraftKey(answerId), value);
+    else clearDraft(replyDraftKey(answerId));
   };
 
-  const openReplyComposer = (answerId) => {
+  const openReplyComposer = (answerId, quote = null) => {
     if (!user) { setShowAuth(true); return; }
     setFocusedAnswerOpen(false);
     if (replyingTo !== answerId) setReplyImages([]);
+    const text = replyDrafts[answerId] ?? loadDraft(replyDraftKey(answerId)) ?? '';
+    updateReplyDraft(answerId, quote ? appendQuote(text, quote) : text);
     setReplyingTo(answerId);
+  };
+
+  // Quoting the question starts an answer; quoting an answer or a reply starts a reply there.
+  const handleQuote = ({ target, author, text }) => {
+    if (!user) { setShowAuth(true); return; }
+    const quote = { author, text };
+    if (target === 'question') {
+      setAnswer(appendQuote(answer, quote));
+      openFocusedAnswer(false);
+    } else {
+      openReplyComposer(target, quote);
+    }
   };
 
   const submitReply = async (event, answerId) => {
@@ -1184,6 +1235,7 @@ export default function QuestionPage() {
     <Layout theme={theme} onThemeToggle={toggleTheme}>
     <div className="qp-shell">
       {toast && <div className="toast">{toast}</div>}
+      <QuoteSelection label={t('question.quote')} onQuote={handleQuote} />
 
       {/* Back */}
       <button className="soft-button qp-back" onClick={() => navigate(-1)}>
@@ -1242,7 +1294,7 @@ export default function QuestionPage() {
               </div>
 
               <h1 className="qp-title">{formatChemicalText(topic.title)}</h1>
-              <div className="question-content">
+              <div className="question-content" data-quote-author={topic.author} data-quote-target="question">
                 <RichText text={topic.summary} className="qp-summary" />
                 <AttachmentGallery images={topic.images} size="large" />
               </div>
@@ -1404,7 +1456,9 @@ export default function QuestionPage() {
                           <Icon name="link" size={15} />
                         </button>
                       </div>
-                      <RichText className="qp-answer-text" text={ans.text} />
+                      <div data-quote-author={ans.author} data-quote-target={ans.id}>
+                        <RichText className="qp-answer-text" text={ans.text} />
+                      </div>
                       <AttachmentGallery images={ans.images} size="large" />
 
                       <div className="qp-answer-actions">
@@ -1434,7 +1488,9 @@ export default function QuestionPage() {
                                     </time>
                                   )}
                                 </div>
-                                <RichText className="qp-reply-text" text={reply.text} />
+                                <div data-quote-author={reply.author} data-quote-target={ans.id}>
+                                  <RichText className="qp-reply-text" text={reply.text} />
+                                </div>
                                 <AttachmentGallery images={reply.images || []} />
                               </div>
                             </article>

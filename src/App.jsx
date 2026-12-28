@@ -28,6 +28,7 @@ import { formatChemicalText } from "./utils/chemistryText";
 import { formatQuestionCreatedAt } from "./utils/dateTime";
 import { mergeAnswerIntoList } from "./utils/forumAnswers";
 import { prepareForumImages } from "./utils/forumImage";
+import { clearDraft, loadDraft, saveDraft } from "./utils/drafts";
 
 const BACKEND = import.meta.env.VITE_API_URL || 'http://localhost:3002';
 
@@ -699,18 +700,51 @@ function ThreadDrawer({
   );
 }
 
-function ComposerModal({ onClose, onSubmit }) {
+const EMPTY_QUESTION = {
+  title: "",
+  summary: "",
+  category: "organik",
+  tags: "organik-kimyo, reaksiya",
+  images: [],
+};
+
+function ComposerModal({ draftKey, onClose, onSubmit }) {
   const { t } = useLanguage();
   const summaryRef = useRef(null);
   const [mode, setMode] = useState("write");
   const [submitting, setSubmitting] = useState(false);
-  const [form, setForm] = useState({
-    title: "",
-    summary: "",
-    category: "organik",
-    tags: "organik-kimyo, reaksiya",
-    images: [],
-  });
+  const [form, setForm] = useState(() => ({ ...EMPTY_QUESTION, ...loadDraft(draftKey) }));
+  const [restored, setRestored] = useState(() => Boolean(loadDraft(draftKey)));
+  const latestForm = useRef(form);
+  const sentRef = useRef(false);
+
+  // Keep what was typed: closing the window, a reload or a crash must not lose the question.
+  const storeDraft = useCallback(() => {
+    if (sentRef.current) return;
+    const current = latestForm.current;
+    if (current.title.trim() || current.summary.trim() || current.images.length) saveDraft(draftKey, current);
+    else clearDraft(draftKey);
+  }, [draftKey]);
+
+  useEffect(() => {
+    latestForm.current = form;
+    const timer = setTimeout(storeDraft, 400);
+    return () => clearTimeout(timer);
+  }, [form, storeDraft]);
+
+  useEffect(() => {
+    window.addEventListener("pagehide", storeDraft);
+    return () => {
+      window.removeEventListener("pagehide", storeDraft);
+      storeDraft();
+    };
+  }, [storeDraft]);
+
+  const startOver = () => {
+    setForm(EMPTY_QUESTION);
+    setRestored(false);
+    clearDraft(draftKey);
+  };
 
   const update = (key, value) => setForm((current) => ({ ...current, [key]: value }));
 
@@ -742,7 +776,10 @@ function ComposerModal({ onClose, onSubmit }) {
     if (!form.title.trim() || !form.summary.trim() || submitting) return;
     setSubmitting(true);
     try {
-      await onSubmit(form);
+      await onSubmit(form, () => {
+        sentRef.current = true;
+        clearDraft(draftKey);
+      });
       // On success, parent closes the modal — no need to reset submitting
     } catch {
       setSubmitting(false); // Stay open so user can retry
@@ -750,11 +787,10 @@ function ComposerModal({ onClose, onSubmit }) {
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <div className="modal-backdrop">
       <form
         aria-modal="true"
         className="composer-modal composer-modal--split"
-        onClick={(event) => event.stopPropagation()}
         onSubmit={submit}
         role="dialog"
       >
@@ -767,6 +803,13 @@ function ComposerModal({ onClose, onSubmit }) {
             <Icon name="close" size={19} />
           </button>
         </div>
+
+        {restored && (
+          <div className="draft-note" role="status">
+            <span>{t('composer.draftRestored')}</span>
+            <button onClick={startOver} type="button">{t('composer.draftClear')}</button>
+          </div>
+        )}
 
         <div className="composer-tabs" role="tablist">
           <button
@@ -1453,7 +1496,7 @@ function Forum({ theme, onThemeToggle }) {
     return true;
   };
 
-  const handleCreateTopic = async (form) => {
+  const handleCreateTopic = async (form, onCreated) => {
     const tags = form.tags
       .split(",")
       .map((tag) => tag.trim().replace(/^#/, ""))
@@ -1489,6 +1532,7 @@ function Forum({ theme, onThemeToggle }) {
       throw new Error(`create failed: ${r.status}`);
     }
     const { id: realId } = await r.json();
+    onCreated?.();
 
     // SSE will broadcast this topic to other clients; add it locally for the creator
     const newTopic = { ...payload, id: realId, author: user.name, initials: user.initials, avatar_url: user.avatar_url || '', role: user.role };
@@ -1629,7 +1673,7 @@ function Forum({ theme, onThemeToggle }) {
         ))}
       </div>
 
-      {showComposer && <ComposerModal onClose={() => setShowComposer(false)} onSubmit={handleCreateTopic} />}
+      {showComposer && <ComposerModal draftKey={`question:${user?.id ?? 'guest'}`} onClose={() => setShowComposer(false)} onSubmit={handleCreateTopic} />}
       {resetToken && <AuthModal key={resetToken} resetToken={resetToken} onClose={() => setResetToken('')} onSuccess={() => showToast(t('auth.welcome'))} />}
       {showAuth && !resetToken && <AuthModal onClose={() => setShowAuth(false)} onSuccess={() => showToast(t('auth.welcome'))} />}
     </Layout>

@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const { getJournalFeed } = require('../journals');
 
 let cache = { data: null, at: 0 };
 const CACHE_TTL = 30 * 60 * 1000;
@@ -94,6 +95,10 @@ router.get('/', async (_req, res) => {
     if (cache.data) return res.json(cache.data);
     res.status(502).json({ error: 'Yangiliklar yuklanmadi', details: err.message });
   }
+});
+
+router.get('/journals', (_req, res) => {
+  res.json(getJournalFeed());
 });
 
 module.exports = router;

@@ -500,8 +500,8 @@ function EditProfileModal({ authHeaders, onClose, onSaved, profile }) {
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <form className="profile-edit-modal" onClick={event => event.stopPropagation()} onSubmit={save}>
+    <div className="modal-backdrop">
+      <form className="profile-edit-modal" onSubmit={save}>
         <div className="profile-edit-head">
           <div>
             <span className="eyebrow">{t('profile.publicProfile')}</span>

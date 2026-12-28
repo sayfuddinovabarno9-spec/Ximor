@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Layout from '../components/Layout';
-import InsightsPanel from '../components/InsightsPanel';
 import { avatarBg } from '../utils/avatarColor';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -216,7 +215,6 @@ export default function ReytingPage({ theme, onThemeToggle }) {
           </div>
         </section>
 
-        <InsightsPanel onSpotlightClick={() => navigate('/forum?q=reaksiya')} />
       </main>
     </Layout>
   );

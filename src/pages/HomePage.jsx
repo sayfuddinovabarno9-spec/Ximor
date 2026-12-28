@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import BrandMark from "../components/BrandMark";
 import LanguageSwitcher from "../components/LanguageSwitcher";
 import { useLanguage } from "../context/LanguageContext";
-import { avatarBg } from "../utils/avatarColor";
+import JournalFeed from "../components/JournalFeed";
 import { formatChemicalText } from "../utils/chemistryText";
 
 const BACKEND = import.meta.env.VITE_API_URL || "http://localhost:3002";
@@ -35,7 +35,6 @@ export default function HomePage({ theme = "light", onThemeToggle }) {
   const navigate = useNavigate();
   const { t } = useLanguage();
   const [topics, setTopics] = useState(null);
-  const [experts, setExperts] = useState([]);
 
   useEffect(() => {
     let alive = true;
@@ -43,10 +42,6 @@ export default function HomePage({ theme = "light", onThemeToggle }) {
       .then(r => (r.ok ? r.json() : []))
       .then(data => { if (alive) setTopics(Array.isArray(data) ? data.slice(0, 3) : []); })
       .catch(() => { if (alive) setTopics([]); });
-    fetch(`${BACKEND}/api/forum/stats`)
-      .then(r => (r.ok ? r.json() : null))
-      .then(data => { if (alive) setExperts(Array.isArray(data?.topExperts) ? data.topExperts.slice(0, 5) : []); })
-      .catch(() => {});
     return () => { alive = false; };
   }, []);
 
@@ -135,26 +130,13 @@ export default function HomePage({ theme = "light", onThemeToggle }) {
             </div>
           </section>
 
-          {experts.length > 0 && (
-            <section className="home-section">
-              <div className="home-section-head">
-                <h2>{t("insights.topUsers")}</h2>
-                <Link to="/reyting">{t("nav.ranking")} →</Link>
-              </div>
-              <div className="home-list">
-                {experts.map((person, index) => (
-                  <Link className="home-list-row" key={person.username || person.name} to={person.username ? `/u/${person.username}` : "/reyting"}>
-                    <span className="home-avatar" style={{ background: avatarBg(person.initials || person.name || "?") }}>{person.initials}</span>
-                    <span>
-                      <strong>{person.name}</strong>
-                      <small>{person.role}</small>
-                    </span>
-                    <b className="home-rank">{index + 1}</b>
-                  </Link>
-                ))}
-              </div>
-            </section>
-          )}
+          <section className="home-section">
+            <div className="home-section-head">
+              <h2>{t("news.latestPapers")}</h2>
+              <Link to="/yangiliklar">{t("news.allPapers")} →</Link>
+            </div>
+            <div className="home-list"><JournalFeed limit={5} /></div>
+          </section>
         </div>
 
         <section className="home-section">
@@ -180,7 +162,6 @@ export default function HomePage({ theme = "light", onThemeToggle }) {
           <p>{t("home.joinText")}</p>
           <div className="home-hero-actions">
             <button className="home-btn home-btn--primary" type="button" onClick={() => navigate("/forum")}>{t("home.openChat")}</button>
-            <button className="home-btn" type="button" onClick={() => navigate("/olimpiadalar")}>{t("home.community")}</button>
           </div>
         </section>
       </main>
