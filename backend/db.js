@@ -1011,6 +1011,10 @@ function hydrateChatMessage(row, viewerId) {
   };
 }
 
+// Sample accounts made by seedDemo: nobody reads messages sent to them.
+const DEMO_EMAILS = ['aziza', 'sardor', 'nilufar', 'farrux', 'nodira', 'jasur', 'mukhtor', 'sevara']
+  .map((name) => `${name}@example.com`);
+
 async function getChatUsers(currentUserId, search = '') {
   // Only a search by name finds people: there is no way to list every registered user.
   const term = String(search || '').trim().replace(/^@/, '').toLowerCase().slice(0, 60);
@@ -1023,9 +1027,10 @@ async function getChatUsers(currentUserId, search = '') {
     WHERE id <> $1
       AND banned_at IS NULL
       AND (LOWER(username) LIKE $2 OR LOWER(name) LIKE $2)
+      AND (email IS NULL OR email <> ALL($3::text[]))
     ORDER BY score DESC, name ASC
     LIMIT 20
-  `, [currentUserId, like]);
+  `, [currentUserId, like, DEMO_EMAILS]);
   return rows;
 }
 
