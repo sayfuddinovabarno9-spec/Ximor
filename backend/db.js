@@ -627,6 +627,14 @@ async function savePasswordReset(userId, tokenHash) {
   `, [userId, tokenHash]);
 }
 
+async function getUserByResetToken(tokenHash) {
+  return q1(`
+    SELECT u.id, u.username, u.email
+      FROM password_resets r JOIN users u ON u.id = r.user_id
+     WHERE r.token_hash = $1 AND r.expires_at > NOW()
+  `, [tokenHash]);
+}
+
 // Consumes the token and sets the password in a single statement, so a link works only once.
 async function resetPasswordByToken(tokenHash, passwordHash) {
   return q1(`
@@ -1640,7 +1648,7 @@ module.exports = {
   initSchema, seedDemo,
   getAllTopics, getTopicWithAnswers, saveTopic, updateTopic, updateScore, acceptAnswer,
   saveAnswer, saveAnswerReply,
-  createUser, getUserByUsername, getUserByEmail, getUserById, savePasswordReset, resetPasswordByToken, markUserSeen, addUserScore, getUserProfile,
+  createUser, getUserByUsername, getUserByEmail, getUserById, savePasswordReset, getUserByResetToken, resetPasswordByToken, markUserSeen, addUserScore, getUserProfile,
   getUserAnswers, updateUserProfile, updateUserBio,
   getAllTournaments, getTournamentById, registerForTournament,
   getLeaderboard,

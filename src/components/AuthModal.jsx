@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import BrandMark from './BrandMark';
+import { MIN_LENGTH, checkPassword, passwordScore } from '../utils/passwordStrength';
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 
@@ -75,6 +76,7 @@ export default function AuthModal({ onClose, onSuccess, resetToken = '' }) {
   const submit = async (e) => {
     e.preventDefault();
     setError('');
+    if (isNewPassword && problem) { setError(t(`auth.err_${problem}`)); return; }
     setBusy(true);
     try {
       if (mode === 'login') {
@@ -96,6 +98,15 @@ export default function AuthModal({ onClose, onSuccess, resetToken = '' }) {
       setBusy(false);
     }
   };
+
+  const isNewPassword = mode === 'register' || mode === 'reset';
+  const owner = mode === 'register' ? { username: form.username, email: form.email } : {};
+  const problem = checkPassword(form.password, owner);
+  const level = ['weak', 'medium', 'strong'][passwordScore(form.password, owner)];
+  const strengthText = !form.password ? t('auth.strengthHint')
+    : problem === 'short_password' ? t('auth.strengthShort', { count: MIN_LENGTH - form.password.length })
+    : problem ? t('auth.err_weak_password')
+    : t(`auth.strength_${level}`);
 
   const switchMode = (m) => { setMode(m); setError(''); setSent(false); };
   const isRecovery = mode === 'forgot' || mode === 'reset';
@@ -158,7 +169,7 @@ export default function AuthModal({ onClose, onSuccess, resetToken = '' }) {
           <label>
             {t('auth.username')}
             <input
-              placeholder="aziza_kimyo"
+              placeholder="ism_kimyo"
               value={form.username}
               onChange={e => set('username', e.target.value)}
               required
@@ -171,7 +182,7 @@ export default function AuthModal({ onClose, onSuccess, resetToken = '' }) {
           {mode === 'reset' ? t('auth.newPassword') : t('auth.password')}
           <span className="auth-password">
             <input ref={mode === 'reset' ? firstRef : null} type={showPassword ? 'text' : 'password'} placeholder={mode === 'login' ? '••••••' : t('auth.minPassword')}
-                   minLength={mode === 'login' ? undefined : 6}
+                   aria-describedby={isNewPassword ? 'password-strength' : undefined}
                    value={form.password} onChange={e => set('password', e.target.value)}
                    required autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
             <button type="button" onClick={() => setShowPassword(v => !v)}>
@@ -179,6 +190,13 @@ export default function AuthModal({ onClose, onSuccess, resetToken = '' }) {
             </button>
           </span>
         </label>}
+
+        {isNewPassword && (
+          <div className="auth-strength" data-level={form.password ? level : 'empty'}>
+            <span className="auth-strength__bar" aria-hidden="true"><i /><i /><i /></span>
+            <span id="password-strength" aria-live="polite">{strengthText}</span>
+          </div>
+        )}
 
         {mode === 'login' && (
           <button type="button" className="auth-modal__forgot" onClick={() => switchMode('forgot')}>{t('auth.forgot')}</button>

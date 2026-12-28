@@ -3273,7 +3273,6 @@ a { text-decoration: none; }
 
   .top-actions .avatar,
   .top-actions .primary-button,
-  .top-actions .staff-status-pill,
   .top-actions .user-menu-wrap,
   .top-actions .avatar-btn,
   .top-actions > .icon-button {
@@ -5522,42 +5521,6 @@ a { text-decoration: none; }
 
 /* ─── User dropdown ───────────────────────────────────────────────────── */
 .user-menu-wrap { position: relative; }
-
-.staff-status-pill {
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: .03em;
-  padding: 8px 11px;
-  position: relative;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.staff-status-pill--admin {
-  background:
-    linear-gradient(135deg,
-      color-mix(in srgb, var(--admin-hot) 86%, var(--surface)),
-      color-mix(in srgb, var(--admin-pop) 72%, var(--surface)));
-  border-color: color-mix(in srgb, var(--admin-hot) 78%, var(--line));
-  box-shadow:
-    0 1px 0 color-mix(in srgb, #fff 42%, transparent) inset,
-    0 10px 24px color-mix(in srgb, var(--admin-pop) 20%, transparent);
-  color: #fff;
-}
-
-.staff-status-pill--moderator {
-  background:
-    linear-gradient(135deg,
-      color-mix(in srgb, var(--moderator-hot) 82%, var(--surface)),
-      color-mix(in srgb, var(--moderator-pop) 72%, var(--surface)));
-  border-color: color-mix(in srgb, var(--moderator-hot) 70%, var(--line));
-  box-shadow:
-    0 1px 0 color-mix(in srgb, #fff 38%, transparent) inset,
-    0 10px 24px color-mix(in srgb, var(--moderator-pop) 18%, transparent);
-  color: #fff;
-}
 
 .user-dropdown {
   position: absolute;

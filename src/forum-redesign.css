@@ -65,11 +65,11 @@
 .app .topbar {
   position: sticky; top: 0; z-index: 40;
   display: grid;
-  grid-template-columns: max-content max-content minmax(160px, 1fr) max-content;
+  grid-template-columns: max-content max-content minmax(90px, 1fr) max-content;
   grid-template-areas: 'brand nav search actions';
-  gap: 20px; align-items: center;
+  gap: 12px; align-items: center;
   min-height: 60px;
-  padding: 0 max(20px, calc((100vw - 1240px) / 2));
+  padding: 0 max(20px, calc((100vw - var(--bar-width, 1240px)) / 2));
   background: var(--bar-bg);
   backdrop-filter: saturate(180%) blur(18px);
   -webkit-backdrop-filter: saturate(180%) blur(18px);
@@ -92,7 +92,7 @@
 .app .topnav a {
   background: transparent; border: 0; border-radius: 10px; box-shadow: none;
   color: var(--subtle); font: 500 15px var(--font-sans);
-  min-height: 36px; padding: 0 12px; position: relative;
+  min-height: 36px; padding: 0 8px; position: relative; white-space: nowrap;
 }
 .app .topnav a:hover { background: var(--surface-soft); color: var(--text); }
 .app .topnav a.is-active { background: var(--primary-tint); color: var(--primary); font-weight: 600; }
@@ -126,6 +126,16 @@
 .app[data-theme="dark"] .primary-button { color: #fff; background: #2f8be0; }
 .app .primary-button:hover { background: var(--primary-strong); transform: none; box-shadow: none; }
 .app .avatar { border-radius: 50% !important; }
+/* Your own avatar: a plain dot instead of a glowing, pulsing ring */
+.app .user-menu-wrap .avatar.is-online { box-shadow: none; }
+.app .user-menu-wrap .avatar__status { width: 11px; height: 11px; right: -1px; bottom: -1px; border-width: 2px; box-shadow: none; }
+.app .user-menu-wrap .avatar__status::after { content: none; }
+.app .adm-badge--admin, .app .adm-badge--mod { background: var(--primary-tint); box-shadow: none; color: var(--primary); }
+.app .adm-stat { border-top: 0; }
+.app .adm-stat strong { color: var(--text); font-weight: 700; }
+.app .staff-link { display: inline-grid; place-items: center; }
+.app .staff-link.is-active { background: var(--primary-tint); color: var(--primary); }
+.app .staff-badge { padding: 4px 9px; border: 0; background: var(--primary-tint); box-shadow: none; color: var(--primary); font: 600 12px/1.2 var(--font-sans); text-transform: none; }
 
 /* ── Page grid (desktop) ────────────────────────────────── */
 .app #forum.layout {
@@ -784,6 +794,13 @@
 .app .auth-password input { padding-right: 96px; }
 .app .auth-password button { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); height: 34px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; color: var(--primary); font: 500 14px var(--font-sans); cursor: pointer; }
 .app .auth-modal__error { margin: 0; padding: 10px 12px; border: 0 !important; border-radius: 12px; background: rgba(229, 83, 91, .12) !important; color: #e5535b !important; font: 500 14px var(--font-sans); }
+.app .auth-strength { display: grid; gap: 6px; margin-top: -4px; color: var(--subtle); font: 400 13px/1.35 var(--font-sans); --level: var(--line-strong); }
+.app .auth-strength[data-level="weak"] { --level: #e5535b; }
+.app .auth-strength[data-level="medium"] { --level: #e39a2d; }
+.app .auth-strength[data-level="strong"] { --level: #3fa75a; }
+.app .auth-strength__bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.app .auth-strength__bar i { height: 4px; border-radius: 2px; background: var(--line-strong); }
+.app .auth-strength:not([data-level="empty"]) i:nth-child(1), .app .auth-strength[data-level="medium"] i:nth-child(2), .app .auth-strength[data-level="strong"] i { background: var(--level); }
 .app .auth-modal__sent { margin: 0; padding: 12px; border-radius: 12px; background: var(--surface-soft); color: var(--text); font: 400 14.5px/1.45 var(--font-sans); overflow-wrap: anywhere; }
 .app .auth-modal__forgot { justify-self: end; align-self: flex-end; border: 0; background: none; padding: 0; color: var(--primary); font: 500 14px var(--font-sans); cursor: pointer; }
 .app .auth-modal__submit { width: 100%; justify-content: center; min-height: 48px !important; border-radius: 12px !important; font-size: 16px !important; margin-top: 2px; }
@@ -835,10 +852,19 @@
   .app .brand-text small { display: none; }
   .app .language-switcher button { min-width: 30px; }
 }
-@media (max-width: 1180px) {
+/* The menu moves to its own row when it no longer fits; Russian labels are longer. */
+html:lang(ru) .app { --bar-width: 1330px; }
+@media (min-width: 761px) and (max-width: 1370px) {
+  html:lang(ru) .app .topbar { grid-template-columns: max-content minmax(0, 1fr) max-content; grid-template-areas: 'brand search actions' 'nav nav nav'; row-gap: 4px; padding-top: 10px; padding-bottom: 8px; }
+  html:lang(ru) .app .search-box { justify-self: stretch; max-width: none; }
+  html:lang(ru) .app .topnav { margin-left: -4px; }
+}
+@media (min-width: 761px) and (max-width: 1270px) {
   .app .topbar { grid-template-columns: max-content minmax(0, 1fr) max-content; grid-template-areas: 'brand search actions' 'nav nav nav'; row-gap: 4px; padding-top: 10px; padding-bottom: 8px; }
   .app .search-box { justify-self: stretch; max-width: none; }
   .app .topnav { margin-left: -4px; }
+}
+@media (max-width: 1180px) {
   .app .top-actions .primary-button { font-size: 15px; gap: 6px; padding: 0 16px; width: auto; }
   .app #forum.layout { grid-template-columns: 230px minmax(0, 1fr); }
   .app #forum .insights-panel { grid-column: 2; position: static; grid-template-columns: 1fr 1fr; }
@@ -862,7 +888,7 @@
 }
 @media (max-width: 760px) {
   .app .topbar { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'brand actions' 'search search'; gap: 8px; padding: 8px 12px 10px; min-height: 0; }
-  .app .topnav, .app .language-switcher, .app .top-actions > .icon-button, .app .bell-wrap, .app .top-actions .avatar-btn, .app .user-menu-wrap, .app .staff-status-pill { display: none !important; }
+  .app .topnav, .app .language-switcher, .app .top-actions > .icon-button, .app .bell-wrap, .app .top-actions .avatar-btn, .app .user-menu-wrap, .app .staff-link { display: none !important; }
   .app .brand-icon { width: 36px; height: 36px; }
   .app .brand-text strong { font-size: 18px; }
   .app .brand-text small { display: block; font-size: 13px; }

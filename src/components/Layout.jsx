@@ -25,6 +25,7 @@ function Icon({ name, size = 18 }) {
     message:  "M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v8Z",
     newspaper:"M4 22h14a2 2 0 0 0 2-2V7.5L14.5 2H6a2 2 0 0 0-2 2v4M14 2v6h6M2 15h10M2 19h10M2 11h4",
     beaker:   "M9 3h6M10 3v6l-5 10a1 1 0 0 0 .9 1.5h12.2A1 1 0 0 0 19 19L14 9V3M8 15h8",
+    shield:   "M12 3l7 3v5c0 4.6-2.9 8.2-7 10-4.1-1.8-7-5.4-7-10V6l7-3ZM9 12l2 2 4-4",
     bookmark: "M6 4h12v17l-6-4-6 4V4Z",
   };
   return (
@@ -296,11 +297,12 @@ export default function Layout({ children, theme, onThemeToggle, onCompose, quer
             <>
             {staffRole && (
               <Link
-                className={`staff-status-pill staff-status-pill--${staffRole.type}`}
+                className={`icon-button staff-link ${location.pathname.startsWith('/admin') ? 'is-active' : ''}`}
+                aria-label={staffRole.type === 'admin' ? t('nav.adminPanel') : t('nav.moderatorPanel')}
                 title={staffRole.type === 'admin' ? t('nav.adminPanel') : t('nav.moderatorPanel')}
                 to="/admin"
               >
-                {staffRole.label}
+                <Icon name="shield" size={18} />
               </Link>
             )}
             <div className="user-menu-wrap" ref={menuRef}>
@@ -333,9 +335,9 @@ export default function Layout({ children, theme, onThemeToggle, onCompose, quer
                     <Icon name="bookmark" size={14} />
                   </Link>
                   {(user.is_admin || user.is_moderator) && (
-                    <Link to="/admin" onClick={() => setMenuOpen(false)} style={{ color: 'var(--amber)' }}>
+                    <Link to="/admin" onClick={() => setMenuOpen(false)}>
                       <span>{user.is_admin ? t('nav.adminPanel') : t('nav.moderatorPanel')}</span>
-                      <span className="dropdown-kbd">{user.is_admin ? '★' : 'Mod'}</span>
+                      <Icon name="shield" size={14} />
                     </Link>
                   )}
                   <button type="button" onClick={() => { logout(); setMenuOpen(false); }}>

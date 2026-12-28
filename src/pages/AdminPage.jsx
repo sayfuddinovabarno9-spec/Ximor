@@ -13,10 +13,26 @@ function roleSelectValue(role) {
   return ROLES.includes(role) ? role : 'Mutaxassis';
 }
 
-function StatCard({ label, value, sub, color }) {
+const ADMIN_ICONS = {
+  shield: 'M12 3l7 3v5c0 4.6-2.9 8.2-7 10-4.1-1.8-7-5.4-7-10V6l7-3Z',
+  pin: 'M9 4h6l-1 6 3 3v2H7v-2l3-3-1-6ZM12 15v6',
+  flame: 'M12 3c1 3.5 5.5 5.5 5.5 10.5a5.5 5.5 0 0 1-11 0c0-2 1-3.5 2-4.5.3 1.500 1 2.300 2 2.500C10 8.500 10.500 5.500 12 3Z',
+  trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',
+};
+
+function AdminIcon({ name, size = 15 }) {
+  return (
+    <svg aria-hidden="true" fill="none" height={size} stroke="currentColor" strokeLinecap="round"
+         strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width={size} style={{ display: 'block' }}>
+      <path d={ADMIN_ICONS[name]} />
+    </svg>
+  );
+}
+
+function StatCard({ label, value, sub }) {
   const { t } = useLanguage();
   return (
-    <div className="adm-stat" style={{ '--adm-color': color }}>
+    <div className="adm-stat">
       <strong>{value?.toLocaleString() ?? '—'}</strong>
       <span>{label}</span>
       {sub != null && <small>{t('admin.today', { count: sub })}</small>}
@@ -267,11 +283,11 @@ export default function AdminPage({ theme, onThemeToggle }) {
         {/* Stats */}
         {stats && (
           <div className="adm-stats-row">
-            <StatCard label={t('admin.users')} value={stats.users} sub={stats.today?.users} color="#36584d" />
-            <StatCard label={t('admin.topics')} value={stats.topics} sub={stats.today?.topics} color="#59616d" />
-            <StatCard label={t('admin.answers')} value={stats.answers} sub={stats.today?.answers} color="#4d5b55" />
-            <StatCard label={t('admin.moderators')} value={stats.moderators} color="#6c6258" />
-            <StatCard label={t('admin.banned')} value={stats.banned} color="#8f4242" />
+            <StatCard label={t('admin.users')} value={stats.users} sub={stats.today?.users} />
+            <StatCard label={t('admin.topics')} value={stats.topics} sub={stats.today?.topics} />
+            <StatCard label={t('admin.answers')} value={stats.answers} sub={stats.today?.answers} />
+            <StatCard label={t('admin.moderators')} value={stats.moderators} />
+            <StatCard label={t('admin.banned')} value={stats.banned} />
           </div>
         )}
 
@@ -300,7 +316,6 @@ export default function AdminPage({ theme, onThemeToggle }) {
               <ul className="adm-activity-list">
                 {activity.topics.map(topicItem => (
                   <li key={topicItem.id}>
-                    <span className="adm-act-icon">📝</span>
                     <div className="adm-act-body">
                       <button className="adm-link" onClick={() => navigate(`/q/${topicItem.id}`)}>{topicItem.title}</button>
                       <span>{topicItem.author} · {timeAgo(topicItem.created_at, t)}</span>
@@ -314,7 +329,6 @@ export default function AdminPage({ theme, onThemeToggle }) {
               <ul className="adm-activity-list">
                 {activity.answers.map(a => (
                   <li key={a.id}>
-                    <span className="adm-act-icon">💬</span>
                     <div className="adm-act-body">
                       <button className="adm-link" onClick={() => navigate(`/q/${a.topic_id}`)}>{a.topic_title}</button>
                       <span>{a.author} · {timeAgo(a.created_at, t)}</span>
@@ -407,7 +421,7 @@ export default function AdminPage({ theme, onThemeToggle }) {
                                         onClick={() => userAction(u.id, { is_admin: !u.is_admin }, u.is_admin ? 'Admin huquqi olindi' : 'Admin qilindi')}
                                         title={u.is_admin ? 'Admin huquqini olish' : 'Admin qilish'}
                                       >
-                                        {u.is_admin ? '★' : '☆'}
+                                        <AdminIcon name="shield" />
                                       </button>
                                     )}
                                     {canChangeModerator && (
@@ -489,8 +503,8 @@ export default function AdminPage({ theme, onThemeToggle }) {
                         <td>{topicItem.answers}</td>
                         <td>
                           <div className="adm-flags">
-                            {topicItem.pinned && <span className="adm-badge adm-badge--pin">📌</span>}
-                            {topicItem.hot && <span className="adm-badge adm-badge--hot">🔥</span>}
+                            {topicItem.pinned && <span className="adm-badge adm-badge--pin" title={t('forum.pinned')}><AdminIcon name="pin" size={12} /></span>}
+                            {topicItem.hot && <span className="adm-badge adm-badge--hot" title={t('forum.hot')}><AdminIcon name="flame" size={12} /></span>}
                             {topicItem.solved && <span className="adm-badge adm-badge--ok">✓</span>}
                           </div>
                         </td>
@@ -502,12 +516,12 @@ export default function AdminPage({ theme, onThemeToggle }) {
                                   className={`adm-btn ${topicItem.pinned ? 'adm-btn--active' : ''}`}
                                   onClick={() => topicAction(topicItem.id, { pinned: !topicItem.pinned }, topicItem.pinned ? 'Mahkamlanmadi' : 'Mahkamlandi')}
                                   title={t('forum.pinned')}
-                                >📌</button>
+                                ><AdminIcon name="pin" /></button>
                                 <button
                                   className={`adm-btn ${topicItem.hot ? 'adm-btn--active' : ''}`}
                                   onClick={() => topicAction(topicItem.id, { hot: !topicItem.hot }, topicItem.hot ? 'Qaynoq bekor' : 'Qaynoq qilindi')}
                                   title={t('forum.hot')}
-                                >🔥</button>
+                                ><AdminIcon name="flame" /></button>
                               </>
                             )}
                             {canToggleSolved && (
@@ -524,7 +538,7 @@ export default function AdminPage({ theme, onThemeToggle }) {
                                 className="adm-btn adm-btn--danger"
                                 onClick={() => deleteTopic(topicItem.id)}
                                 title={t('question.delete')}
-                              >🗑</button>
+                              ><AdminIcon name="trash" /></button>
                             )}
                           </div>
                         </td>
@@ -609,7 +623,7 @@ export default function AdminPage({ theme, onThemeToggle }) {
                 disabled={!announce.trim() || announceStatus === 'sending'}
                 onClick={sendAnnounce}
               >
-                {announceStatus === 'sending' ? t('admin.sending') : `📢 ${t('admin.send')}`}
+                {announceStatus === 'sending' ? t('admin.sending') : t('admin.send')}
               </button>
             </div>
             {announceStatus && announceStatus !== 'sending' && (

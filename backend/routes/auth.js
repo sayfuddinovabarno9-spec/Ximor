@@ -1,9 +1,10 @@
 const crypto    = require('crypto');
 const express   = require('express');
 const bcrypt    = require('bcryptjs');
-const rateLimit = require('express-rate-limit');
+const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const db        = require('../db');
 const mailer    = require('../mailer');
+const { checkPassword } = require('../passwordPolicy');
 const { sign, requireAuth } = require('../middleware/auth');
 
 const router = express.Router();
@@ -66,14 +67,22 @@ function signUser(user) {
   });
 }
 
+// Railway passes the visitor's address in X-Real-IP; req.ip there is one of its own proxies,
+// which would make unrelated visitors share a limit.
+const visitorKey = req => ipKeyGenerator(String(req.headers['x-real-ip'] || req.ip || ''));
+
+// Room for a whole class signing up from one school network.
 const registerLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false,
-  message: { error: "Juda ko'p urinish. 1 soatdan keyin qayta urinib ko'ring." },
+  windowMs: 60 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false,
+  keyGenerator: visitorKey,
+  message: { error: "Juda ko'p urinish. 1 soatdan keyin qayta urinib ko'ring.", code: 'too_many' },
 });
 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false,
-  message: { error: "Juda ko'p urinish. 15 daqiqadan keyin qayta urinib ko'ring." },
+  keyGenerator: visitorKey,
+  skipSuccessfulRequests: true,
+  message: { error: "Juda ko'p urinish. 15 daqiqadan keyin qayta urinib ko'ring.", code: 'too_many_login' },
 });
 
 // Keyed by email, so one person's requests never use up another person's limit.
@@ -82,6 +91,11 @@ const forgotLimiter = rateLimit({
   keyGenerator: req => String(req.body?.email || '').toLowerCase().trim(),
   message: { error: "Juda ko'p urinish. 1 soatdan keyin qayta urinib ko'ring.", code: 'too_many' },
 });
+
+const PASSWORD_ERRORS = {
+  short_password: "Parol kamida 8 ta belgi bo'lishi kerak",
+  weak_password: "Bu parol juda oson. Boshqasini tanlang.",
+};
 
 const hashToken = token => crypto.createHash('sha256').update(token).digest('hex');
 
@@ -92,16 +106,16 @@ router.post('/register', registerLimiter, async (req, res) => {
   if (!username || !name || !password || !email)
     return res.status(400).json({ error: "email, username, name va password kerak" });
   if (username.length < 3)
-    return res.status(400).json({ error: "Username kamida 3 ta belgi bo'lishi kerak" });
+    return res.status(400).json({ error: "Username kamida 3 ta belgi bo'lishi kerak", code: 'username_short' });
   if (!/^[a-z0-9_.-]+$/i.test(username))
-    return res.status(400).json({ error: "Username faqat harf, raqam, _ . - belgisi bo'lishi mumkin" });
-  if (password.length < 6)
-    return res.status(400).json({ error: "Parol kamida 6 ta belgi bo'lishi kerak" });
+    return res.status(400).json({ error: "Username faqat harf, raqam, _ . - belgisi bo'lishi mumkin", code: 'username_chars' });
+  const problem = checkPassword(password, { username: String(username), email: String(email) });
+  if (problem) return res.status(400).json({ error: PASSWORD_ERRORS[problem], code: problem });
   if (name.trim().length < 2)
-    return res.status(400).json({ error: "Ism kamida 2 ta belgi bo'lishi kerak" });
+    return res.status(400).json({ error: "Ism kamida 2 ta belgi bo'lishi kerak", code: 'name_short' });
   const normalizedEmail = String(email || '').toLowerCase().trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail))
-    return res.status(400).json({ error: "Email manzili noto'g'ri" });
+    return res.status(400).json({ error: "Email manzili noto'g'ri", code: 'bad_email' });
 
   const hash     = await bcrypt.hash(password, 10);
   const initials = name.trim().split(/\s+/).map(w => w[0]?.toUpperCase()).join('').slice(0, 2) || 'AN';
@@ -113,7 +127,7 @@ router.post('/register', registerLimiter, async (req, res) => {
     email:    normalizedEmail,
   });
 
-  if (!user) return res.status(409).json({ error: "Bu username yoki email band, boshqasini tanlang" });
+  if (!user) return res.status(409).json({ error: "Bu username yoki email band, boshqasini tanlang", code: 'taken' });
 
   await db.bootstrapConfiguredStaff();
   await db.markUserSeen(user.id);
@@ -132,11 +146,11 @@ router.post('/login', loginLimiter, async (req, res) => {
     return res.status(400).json({ error: "Email manzili noto'g'ri" });
 
   const user = await db.getUserByEmail(normalizedEmail);
-  if (!user) return res.status(401).json({ error: "Foydalanuvchi topilmadi" });
+  if (!user) return res.status(401).json({ error: "Foydalanuvchi topilmadi", code: 'no_user' });
 
   const ok = await bcrypt.compare(password, user.password);
-  if (!ok) return res.status(401).json({ error: "Parol noto'g'ri" });
-  if (user.banned_at) return res.status(403).json({ error: 'Hisob bloklangan' });
+  if (!ok) return res.status(401).json({ error: "Parol noto'g'ri", code: 'wrong_password' });
+  if (user.banned_at) return res.status(403).json({ error: 'Hisob bloklangan', code: 'banned' });
 
   await db.markUserSeen(user.id);
   const token = signUser(user);
@@ -174,10 +188,13 @@ router.post('/forgot-password', forgotLimiter, async (req, res) => {
 // ── POST /api/auth/reset-password ─────────────────────────────────────────────
 router.post('/reset-password', async (req, res) => {
   const { token, password } = req.body || {};
-  if (typeof password !== 'string' || password.length < 6)
-    return res.status(400).json({ error: "Parol kamida 6 ta belgi bo'lishi kerak", code: 'short_password' });
   if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token))
     return res.status(400).json({ error: "Havola eskirgan yoki ishlatilgan", code: 'bad_link' });
+
+  const owner = await db.getUserByResetToken(hashToken(token));
+  if (!owner) return res.status(400).json({ error: "Havola eskirgan yoki ishlatilgan", code: 'bad_link' });
+  const problem = checkPassword(password, { username: owner.username, email: owner.email || '' });
+  if (problem) return res.status(400).json({ error: PASSWORD_ERRORS[problem], code: problem });
 
   const done = await db.resetPasswordByToken(hashToken(token), await bcrypt.hash(password, 10));
   if (!done) return res.status(400).json({ error: "Havola eskirgan yoki ishlatilgan", code: 'bad_link' });

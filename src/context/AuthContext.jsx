@@ -100,6 +100,13 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, []);
 
+  // Show server errors in the site's language when we recognise their code.
+  const authError = useCallback((data, fallback) => {
+    const key = `auth.err_${data.code}`;
+    const text = data.code ? t(key) : key;
+    return new Error(text !== key ? text : data.error || t(fallback));
+  }, [t]);
+
   const register = useCallback(async (username, name, password, email) => {
     const res  = await fetch(`${API}/api/auth/register`, {
       method: 'POST',
@@ -107,10 +114,10 @@ export function AuthProvider({ children }) {
       body: JSON.stringify({ username, name, password, email }),
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || t('auth.registerError'));
+    if (!res.ok) throw authError(data, 'auth.registerError');
     saveSession(data.token, data.user);
     return data.user;
-  }, [saveSession, t]);
+  }, [authError, saveSession]);
 
   const login = useCallback(async (email, password) => {
     const res  = await fetch(`${API}/api/auth/login`, {
@@ -119,10 +126,10 @@ export function AuthProvider({ children }) {
       body: JSON.stringify({ email, password }),
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || t('auth.loginError'));
+    if (!res.ok) throw authError(data, 'auth.loginError');
     saveSession(data.token, data.user);
     return data.user;
-  }, [saveSession, t]);
+  }, [authError, saveSession]);
 
   const loginWithGoogle = useCallback(async (credential) => {
     const res  = await fetch(`${API}/api/auth/google`, {
@@ -131,15 +138,10 @@ export function AuthProvider({ children }) {
       body: JSON.stringify({ credential }),
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || t('auth.loginError'));
+    if (!res.ok) throw authError(data, 'auth.loginError');
     saveSession(data.token, data.user);
     return data.user;
-  }, [saveSession, t]);
-
-  const authError = useCallback((data) => {
-    const known = ['too_many', 'bad_email', 'mail_off', 'short_password', 'bad_link', 'banned'];
-    return new Error(known.includes(data.code) ? t(`auth.err_${data.code}`) : data.error || t('auth.resetError'));
-  }, [t]);
+  }, [authError, saveSession]);
 
   const forgotPassword = useCallback(async (email, language) => {
     const res  = await fetch(`${API}/api/auth/forgot-password`, {
@@ -148,7 +150,7 @@ export function AuthProvider({ children }) {
       body: JSON.stringify({ email, language }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw authError(data);
+    if (!res.ok) throw authError(data, 'auth.resetError');
   }, [authError]);
 
   const resetPassword = useCallback(async (resetToken, password) => {
@@ -158,7 +160,7 @@ export function AuthProvider({ children }) {
       body: JSON.stringify({ token: resetToken, password }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw authError(data);
+    if (!res.ok) throw authError(data, 'auth.resetError');
     saveSession(data.token, data.user);
     return data.user;
   }, [authError, saveSession]);
