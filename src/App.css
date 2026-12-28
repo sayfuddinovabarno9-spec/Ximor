@@ -376,7 +376,7 @@ a { text-decoration: none; }
 }
 
 .primary-button {
-  background: var(--primary);
+  background: var(--primary-fill, var(--primary));
   border: 1px solid var(--primary-strong);
   box-shadow: none;
   color: #ffffff;
@@ -654,7 +654,7 @@ a { text-decoration: none; }
 }
 
 .mastery-bar {
-  background: var(--primary);
+  background: var(--primary-fill, var(--primary));
   border-radius: 999px;
   height: 100%;
   width: 78%;
@@ -719,7 +719,7 @@ a { text-decoration: none; }
 }
 
 .hero-eyebrow-dot {
-  background: var(--primary);
+  background: var(--primary-fill, var(--primary));
   border-radius: 50%;
   height: 6px;
   width: 6px;
@@ -1340,7 +1340,7 @@ a { text-decoration: none; }
 }
 
 #forum .category-list button.is-active .category-mark {
-  background: var(--primary);
+  background: var(--primary-fill, var(--primary));
   border-color: var(--primary);
   color: var(--surface);
 }
@@ -1728,7 +1728,7 @@ a { text-decoration: none; }
 }
 
 .progress span {
-  background: var(--primary);
+  background: var(--primary-fill, var(--primary));
   border-radius: inherit;
   display: block;
   height: 100%;
@@ -2335,7 +2335,7 @@ a { text-decoration: none; }
 }
 
 #forum ~ .floating-compose {
-  background: var(--primary);
+  background: var(--primary-fill, var(--primary));
   border: 1px solid var(--primary-strong);
   box-shadow: var(--shadow-md);
 }
@@ -3185,7 +3185,7 @@ a { text-decoration: none; }
 
   .floating-compose {
     align-items: center;
-    background: var(--primary);
+    background: var(--primary-fill, var(--primary));
     border: 1px solid var(--primary-strong);
     border-radius: 50%;
     bottom: 74px;
@@ -3985,7 +3985,7 @@ a { text-decoration: none; }
 }
 
 .prep-list li::before {
-  background: var(--primary);
+  background: var(--primary-fill, var(--primary));
   border-radius: 50%;
   content: '';
   flex-shrink: 0;
@@ -4092,7 +4092,7 @@ a { text-decoration: none; }
 }
 
 .community-hero .hero-eyebrow-dot {
-  background: var(--primary);
+  background: var(--primary-fill, var(--primary));
   box-shadow: none;
 }
 
@@ -4901,7 +4901,7 @@ a { text-decoration: none; }
 }
 
 .profile-progress span {
-  background: var(--primary);
+  background: var(--primary-fill, var(--primary));
   border-radius: inherit;
   display: block;
   height: 100%;
@@ -6647,7 +6647,7 @@ a { text-decoration: none; }
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: var(--primary);
+  background: var(--primary-fill, var(--primary));
   color: white;
 }
 

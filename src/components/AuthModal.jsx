@@ -120,7 +120,7 @@ export default function AuthModal({ onClose, onSuccess, resetToken = '' }) {
       <form className="auth-modal" onClick={e => e.stopPropagation()} onSubmit={submit}>
         {/* Header */}
         <div className="auth-modal__head">
-          <span className="auth-modal__logo"><BrandMark className="auth-brand-logo" variant="mark" alt="" /></span>
+          <span className="auth-modal__logo"><BrandMark className="auth-brand-logo" /></span>
           <h2>{title}</h2>
           <p>{mode === 'forgot' ? t('auth.forgotText') : mode === 'reset' ? t('auth.resetText') : t('auth.subtitle')}</p>
           <button type="button" className="auth-modal__close" aria-label={t('common.close')} onClick={onClose}>×</button>

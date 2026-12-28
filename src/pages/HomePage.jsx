@@ -9,13 +9,13 @@ import PreviewText from "../components/PreviewText";
 const BACKEND = import.meta.env.VITE_API_URL || "http://localhost:3002";
 
 const FEATURES = [
-  { titleKey: "home.feature1Title", textKey: "home.feature1Text", color: "#3390ec", icon: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" },
+  { titleKey: "home.feature1Title", textKey: "home.feature1Text", color: "#5571d9", icon: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" },
   { titleKey: "home.feature2Title", textKey: "home.feature2Text", color: "#a45ee5", icon: "M9 3h6M10 3v6l-5 10a1 1 0 0 0 .9 1.5h12.2A1 1 0 0 0 19 19L14 9V3M8 15h8" },
   { titleKey: "home.feature3Title", textKey: "home.feature3Text", color: "#ee8a2b", icon: "M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" },
   { titleKey: "home.feature4Title", textKey: "home.feature4Text", color: "#4fae4e", icon: "M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" },
 ];
 
-const CATEGORY_COLORS = { all: "#3390ec", organik: "#4fae4e", anorganik: "#5c6bd6", fizikaviy: "#a45ee5", analitik: "#ee8a2b", dtm: "#e5535b" };
+const CATEGORY_COLORS = { all: "#5571d9", organik: "#4fae4e", anorganik: "#2a9d94", fizikaviy: "#a45ee5", analitik: "#ee8a2b", dtm: "#e5535b" };
 const CATEGORY_SHORT = { all: "Σ", organik: "Or", anorganik: "An", fizikaviy: "Fk", analitik: "Al", dtm: "Ol" };
 
 function Svg({ d, size = 20 }) {
@@ -49,11 +49,7 @@ export default function HomePage({ theme = "light", onThemeToggle }) {
     <div className="app home-tg" data-theme={theme}>
       <header className="home-bar">
         <Link to="/" className="home-brand" aria-label="ChOUZ Team">
-          <span className="home-brand-icon"><BrandMark variant="mark" alt="" /></span>
-          <span>
-            <strong>ChOUZ Team</strong>
-            <small>{t("home.chemistryChat")}</small>
-          </span>
+          <BrandMark alt="" />
         </Link>
         <div className="home-bar-actions">
           <LanguageSwitcher />
@@ -68,8 +64,7 @@ export default function HomePage({ theme = "light", onThemeToggle }) {
 
       <main className="home-main">
         <section className="home-hero">
-          <span className="home-hero-logo"><BrandMark variant="mark" alt="" /></span>
-          <h1>ChOUZ Team</h1>
+          <h1><BrandMark /></h1>
           <p className="home-hero-sub">{t("home.intro")}</p>
           <div className="home-hero-actions">
             <button className="home-btn home-btn--primary" type="button" onClick={() => navigate("/forum")}>
@@ -91,7 +86,7 @@ export default function HomePage({ theme = "light", onThemeToggle }) {
             {topics?.map(topic => (
               <button type="button" className="home-post" key={topic.id} onClick={() => navigate(`/q/${topic.id}`)}>
                 <span className="home-post-head">
-                  <span className="home-post-avatar" style={{ "--c": CATEGORY_COLORS[topic.category] || "#3390ec" }}>
+                  <span className="home-post-avatar" style={{ "--c": CATEGORY_COLORS[topic.category] || "#5571d9" }}>
                     {CATEGORY_SHORT[topic.category] || "Σ"}
                   </span>
                   <span className="home-post-author">{topic.author}</span>
