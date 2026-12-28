@@ -177,6 +177,7 @@ async function initSchema() {
     ALTER TABLE users ADD COLUMN IF NOT EXISTS interests     TEXT        DEFAULT '[]';
     ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen_at  TIMESTAMPTZ;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS password_changed_at TIMESTAMPTZ;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub TEXT UNIQUE;
 
     CREATE TABLE IF NOT EXISTS password_resets (
       user_id    INTEGER     PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -647,6 +648,22 @@ async function resetPasswordByToken(tokenHash, passwordHash) {
       FROM used WHERE users.id = used.user_id
     RETURNING users.id
   `, [tokenHash, passwordHash, new Date()]); // app clock, to compare with JWT iat
+}
+
+async function getUserByGoogleSub(sub) {
+  return q1('SELECT * FROM users WHERE google_sub = $1', [sub]);
+}
+
+// With a password hash, also replaces the password, ends every session and cancels reset links.
+async function linkGoogleAccount(userId, sub, newPasswordHash = null) {
+  if (!newPasswordHash) {
+    await pool.query('UPDATE users SET google_sub = $2 WHERE id = $1', [userId, sub]);
+    return;
+  }
+  await pool.query(`
+    WITH cancelled AS (DELETE FROM password_resets WHERE user_id = $1)
+    UPDATE users SET google_sub = $2, password = $3, password_changed_at = $4 WHERE id = $1
+  `, [userId, sub, newPasswordHash, new Date()]);
 }
 
 async function markUserSeen(userId) {
@@ -1648,7 +1665,7 @@ module.exports = {
   initSchema, seedDemo,
   getAllTopics, getTopicWithAnswers, saveTopic, updateTopic, updateScore, acceptAnswer,
   saveAnswer, saveAnswerReply,
-  createUser, getUserByUsername, getUserByEmail, getUserById, savePasswordReset, getUserByResetToken, resetPasswordByToken, markUserSeen, addUserScore, getUserProfile,
+  createUser, getUserByUsername, getUserByEmail, getUserById, savePasswordReset, getUserByResetToken, resetPasswordByToken, getUserByGoogleSub, linkGoogleAccount, markUserSeen, addUserScore, getUserProfile,
   getUserAnswers, updateUserProfile, updateUserBio,
   getAllTournaments, getTournamentById, registerForTournament,
   getLeaderboard,

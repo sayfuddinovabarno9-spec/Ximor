@@ -229,18 +229,32 @@ router.post('/google', loginLimiter, async (req, res) => {
     return res.status(401).json({ error: "Google token noto'g'ri" });
 
   const email = String(info.email || '').toLowerCase().trim();
-  let user = await db.getUserByEmail(email);
+  const sub = String(info.sub || '');
+  if (!sub || !email) return res.status(401).json({ error: "Google token noto'g'ri" });
+  const randomPassword = () => bcrypt.hash(crypto.randomBytes(24).toString('hex'), 10);
+
+  let user = await db.getUserByGoogleSub(sub);
+  if (!user) {
+    user = await db.getUserByEmail(email);
+    if (user) {
+      // Sign-up doesn't verify emails, so whoever set this password may not own the address.
+      // A password set through an emailed reset link does prove ownership and is kept.
+      const ownerProven = !user.google_sub && Boolean(user.password_changed_at);
+      await db.linkGoogleAccount(user.id, sub, ownerProven ? null : await randomPassword());
+    }
+  }
 
   if (!user) {
     const name = String(info.name || email.split('@')[0]).trim().slice(0, 80) || 'Kimyogar';
     const initials = name.split(/\s+/).map(w => w[0]?.toUpperCase()).join('').slice(0, 2) || 'KG';
     const base = (email.split('@')[0].toLowerCase().replace(/[^a-z0-9_.-]/g, '') || 'user').slice(0, 20).padEnd(3, '0');
-    const password = await bcrypt.hash(require('crypto').randomBytes(24).toString('hex'), 10);
+    const password = await randomPassword();
     for (let i = 0; i < 5 && !user; i++) {
       const username = i === 0 ? base : `${base}${Math.floor(1000 + Math.random() * 9000)}`;
       user = await db.createUser({ username, name, initials, password, email });
     }
     if (!user) return res.status(409).json({ error: "Hisob yaratib bo'lmadi, qayta urinib ko'ring" });
+    await db.linkGoogleAccount(user.id, sub);
     await db.bootstrapConfiguredStaff();
     user = await db.getUserById(user.id) || user;
   }
