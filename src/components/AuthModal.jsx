@@ -4,7 +4,9 @@ import { useLanguage } from '../context/LanguageContext';
 import BrandMark from './BrandMark';
 import { MIN_LENGTH, checkPassword, passwordScore } from '../utils/passwordStrength';
 
-const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+// Public identifier, not a secret. The server checks it against GOOGLE_CLIENT_ID on Railway.
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID
+  || '685151668465-fplafp1psl5p8op562im82rdql76dgoa.apps.googleusercontent.com';
 
 function loadGoogleScript() {
   if (window.google?.accounts?.id) return Promise.resolve();
