@@ -37,6 +37,7 @@ const translations = {
       daysAgo: '{{count}} kun oldin',
     },
     nav: {
+      privacy: 'Maxfiylik siyosati',
       main: "Asosiy bo'limlar",
       chat: 'Forum',
       messages: 'Xabarlar',
@@ -599,6 +600,7 @@ const translations = {
       daysAgo: '{{count}} дн назад',
     },
     nav: {
+      privacy: 'Политика конфиденциальности',
       main: 'Основные разделы',
       chat: 'Форум',
       messages: 'Сообщения',
@@ -1161,6 +1163,7 @@ const translations = {
       daysAgo: '{{count}} days ago',
     },
     nav: {
+      privacy: 'Privacy policy',
       main: 'Main sections',
       chat: 'Forum',
       messages: 'Messages',

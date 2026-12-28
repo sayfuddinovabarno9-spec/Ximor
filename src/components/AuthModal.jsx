@@ -217,6 +217,7 @@ export default function AuthModal({ onClose, onSuccess, resetToken = '' }) {
             ? <>{t('auth.noAccount')} <button type="button" onClick={() => switchMode('register')}>{t('auth.registerAction')}</button></>
             : <>{t('auth.haveAccount')} <button type="button" onClick={() => switchMode('login')}>{t('auth.loginAction')}</button></>}
         </p>
+        {mode === 'register' && <a className="auth-modal__privacy" href="/privacy" target="_blank" rel="noreferrer">{t('nav.privacy')}</a>}
       </form>
     </div>
   );

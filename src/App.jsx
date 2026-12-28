@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from "./context/AuthContext";
 import { useLanguage } from "./context/LanguageContext";
 import AnswerEditorTools from "./components/AnswerEditorTools";
 import AuthModal from "./components/AuthModal";
+import PrivacyPage from "./pages/PrivacyPage";
 import AttachmentGallery from "./components/AttachmentGallery";
 import ImageDropZone, { useImageDropTarget } from "./components/ImageDropZone";
 import RichText from "./components/RichText";
@@ -960,6 +961,7 @@ export default function App() {
         <Route path="/q/:id" element={<QuestionPage />} />
         <Route path="/u/:username" element={<ProfilePage theme={theme} onThemeToggle={toggleTheme} />} />
         <Route path="/yangiliklar" element={<YangiliklarPage theme={theme} onThemeToggle={toggleTheme} />} />
+        <Route path="/privacy" element={<PrivacyPage theme={theme} onThemeToggle={toggleTheme} />} />
         <Route path="/admin" element={<AdminPage theme={theme} onThemeToggle={toggleTheme} />} />
       </Routes>
     </AuthProvider>

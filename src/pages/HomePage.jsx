@@ -185,7 +185,7 @@ export default function HomePage({ theme = "light", onThemeToggle }) {
         </section>
       </main>
 
-      <footer className="home-footer">© {new Date().getFullYear()} ChOUZ Team · chemolymp.uz</footer>
+      <footer className="home-footer">© {new Date().getFullYear()} ChOUZ Team · chemolymp.uz · <Link to="/privacy">{t('nav.privacy')}</Link></footer>
     </div>
   );
 }

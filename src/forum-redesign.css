@@ -1044,3 +1044,12 @@ a.home-list-row:hover { background: var(--surface-soft); }
 }
 @media (prefers-reduced-motion: reduce) { .home-hero-logo, .home-post--skeleton { animation: none; } }
 .app .home-bar .language-switcher { display: inline-flex !important; }
+
+/* ── Privacy policy ─────────────────────────────────────── */
+.app .privacy-page { max-width: 720px; margin: 0 auto; padding: 32px 20px 96px; color: var(--text); font: 400 16px/1.6 var(--font-sans); }
+.app .privacy-page h1 { margin: 0 0 4px; font: 700 28px/1.25 var(--font-sans); }
+.app .privacy-page h2 { margin: 28px 0 6px; font: 600 19px/1.3 var(--font-sans); }
+.app .privacy-page p { margin: 0 0 10px; }
+.app .privacy-page__date { color: var(--subtle); font-size: 14px; }
+.app .privacy-page a, .app .home-footer a { color: var(--primary); overflow-wrap: anywhere; }
+.app .auth-modal__privacy { justify-self: center; color: var(--subtle); font: 400 13px var(--font-sans); }
