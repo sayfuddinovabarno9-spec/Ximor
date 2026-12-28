@@ -1011,7 +1011,7 @@ function hydrateChatMessage(row, viewerId) {
   };
 }
 
-// Sample accounts made by seedDemo: nobody reads messages sent to them.
+// Sample accounts made by seedDemo. Nobody reads messages sent to them, and nobody may sign in to them.
 const DEMO_EMAILS = ['aziza', 'sardor', 'nilufar', 'farrux', 'nodira', 'jasur', 'mukhtor', 'sevara']
   .map((name) => `${name}@example.com`);
 
@@ -1682,7 +1682,7 @@ async function seedDemo() {
   // Demo users
   const existing = await q1("SELECT 1 FROM users WHERE username = 'aziza_kimyo'");
   if (!existing) {
-    const hash = await bcrypt.hash('demo123456', 10);
+    const hash = await bcrypt.hash(require('crypto').randomBytes(24).toString('hex'), 10);
     const demoUsers = [
       { username: 'aziza_kimyo',  email: 'aziza@example.com',   name: 'Aziza Karimova',      role: 'Mutaxassis',      score: 18400 },
       { username: 'sardor_yu',    email: 'sardor@example.com',  name: 'Sardor Yusupov',      role: 'Mutaxassis',      score: 12100 },
@@ -1719,6 +1719,10 @@ async function seedDemo() {
     WHERE email IS NULL
       AND username IN ('aziza_kimyo','sardor_yu','nilufar_r','farrux_t','nodira_s','jasur_i','mukhtor_n','sevara_t')
   `);
+
+  // Their first password was public in this repository, so keep the accounts blocked.
+  // This stops sign-in, password reset and sessions that are already open.
+  await pool.query('UPDATE users SET banned_at = NOW() WHERE email = ANY($1::text[]) AND banned_at IS NULL', [DEMO_EMAILS]);
 
   // Welcome topic
   const topicCount = await q1('SELECT COUNT(*)::INTEGER AS n FROM topics');

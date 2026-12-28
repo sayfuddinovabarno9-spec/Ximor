@@ -63,14 +63,14 @@ export default function JournalFeed({ limit }) {
           {shown.map((item) => (
             <li key={item.id}>
               <a href={item.url} rel="noopener noreferrer" target="_blank">
-                <span className="journal-feed-meta">
-                  <b>{names[item.journal]}</b>
-                  {item.early && <span>ASAP</span>}
-                  {item.open && <span className="journal-feed-oa">{t('news.open')}</span>}
-                  <time dateTime={item.date}>{paperAge(item.date, language, t)}</time>
-                </span>
                 <span className="journal-feed-title">{item.title}</span>
                 {!compact && <span className="journal-feed-authors">{item.authors}</span>}
+                <span className="journal-feed-meta">
+                  <b>{names[item.journal]}</b>
+                  <time dateTime={item.date}>{paperAge(item.date, language, t)}</time>
+                  {!compact && item.early && <span>ASAP</span>}
+                  {item.open && <span className="journal-feed-oa">{t('news.open')}</span>}
+                </span>
               </a>
             </li>
           ))}

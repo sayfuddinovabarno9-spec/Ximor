@@ -40,7 +40,7 @@ const CATEGORIES = [
   { id: "anorganik", labelKey: "forum.inorganic",  short: "An", color: "#5c625f", count: 0 },
   { id: "fizikaviy", labelKey: "forum.physical",   short: "Fk", color: "#59616d", count: 0 },
   { id: "analitik",  labelKey: "forum.analytical", short: "Al", color: "#6c6258", count: 0 },
-  { id: "dtm",       labelKey: "nav.olympiads",    short: "DT", color: "#7b6847", count: 0 },
+  { id: "dtm",       labelKey: "nav.olympiads",    short: "Ol", color: "#7b6847", count: 0 },
 ];
 
 const SORTS = [
@@ -1568,7 +1568,7 @@ function Forum({ theme, onThemeToggle }) {
                 >
                   <CategoryMark categoryId={category.id} />
                   <span>{t(category.labelKey)}</span>
-                  <strong>{categoryCounts[category.id] ?? 0}</strong>
+                  {categoryCounts[category.id] > 0 && <strong>{categoryCounts[category.id]}</strong>}
                 </button>
               ))}
             </div>

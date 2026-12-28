@@ -8,8 +8,8 @@ export default function InsightsPanel({ tags = [], onTagClick }) {
   return (
     <aside className="insights-panel" aria-label={t('news.latestPapers')}>
       <section className="rail-section rail-papers">
-        <h3>{t('news.latestPapers')}<Link to="/yangiliklar">{t('news.allPapers')}</Link></h3>
-        <JournalFeed limit={6} />
+        <h3>{t('news.latestPapers')}<Link to="/yangiliklar">{t('news.allPapers')} →</Link></h3>
+        <JournalFeed limit={5} />
       </section>
       {tags.length > 0 && (
         <section className="rail-section popular-tags">
