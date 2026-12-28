@@ -1180,3 +1180,19 @@ a.home-list-row:hover { background: var(--surface-soft); }
   .app .event-form { grid-template-columns: minmax(0, 1fr); }
 }
 .app .events-clear .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ── Question window: one quiet border on focus, plain hashtags ── */
+.app .composer-modal :is(input, textarea, select):is(:focus, :focus-visible) { outline: 0; border-color: var(--subtle); background: var(--surface); box-shadow: none; }
+.app .composer-modal .composer-question-editor { border: 1.5px solid transparent; border-radius: 12px; background: var(--surface-soft); }
+.app .composer-modal .composer-question-editor:focus-within { border-color: var(--subtle); background: var(--surface); box-shadow: none; }
+.app .composer-modal .composer-question-editor.is-dragging { border-color: var(--primary); background: var(--primary-tint); box-shadow: none; }
+.app .composer-modal .composer-question-editor textarea,
+.app .composer-modal .composer-question-editor textarea:focus { display: block; border: 0; border-radius: 0; background: transparent; }
+.app .composer-modal .composer-question-editor .composer-drop-zone { border: 0 !important; border-top: 1px solid var(--line) !important; border-radius: 0 !important; }
+.app .composer-modal .tag-row { display: flex; flex-wrap: wrap; gap: 2px 10px; }
+.app .composer-modal .tag-chip { min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--primary); font: 400 15px/1.5 var(--font-sans); }
+.app .composer-live-preview-pane { align-content: start; gap: 12px; }
+.app .composer-live-preview-pane .rich-text { min-height: 0; }
+.app .qp-answer-box textarea:is(:focus, :focus-visible) { outline: 0; border-color: var(--subtle); box-shadow: none; }
+.app .focus-editor-shell textarea:is(:focus, :focus-visible) { outline: 0 !important; border-color: var(--subtle); background: var(--surface); box-shadow: none !important; }
+.app .focus-editor-shell .composer-drop-zone { border: 0 !important; }

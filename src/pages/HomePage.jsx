@@ -11,7 +11,7 @@ const BACKEND = import.meta.env.VITE_API_URL || "http://localhost:3002";
 const FEATURES = [
   { titleKey: "home.feature1Title", textKey: "home.feature1Text", color: "#3390ec", icon: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" },
   { titleKey: "home.feature2Title", textKey: "home.feature2Text", color: "#a45ee5", icon: "M9 3h6M10 3v6l-5 10a1 1 0 0 0 .9 1.5h12.2A1 1 0 0 0 19 19L14 9V3M8 15h8" },
-  { titleKey: "home.feature3Title", textKey: "home.feature3Text", color: "#ee8a2b", icon: "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM5 5H3v3a4 4 0 0 0 4 4M19 5h2v3a4 4 0 0 1-4 4" },
+  { titleKey: "home.feature3Title", textKey: "home.feature3Text", color: "#ee8a2b", icon: "M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" },
   { titleKey: "home.feature4Title", textKey: "home.feature4Text", color: "#4fae4e", icon: "M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" },
 ];
 
@@ -81,8 +81,8 @@ export default function HomePage({ theme = "light", onThemeToggle }) {
             <button className="home-btn home-btn--primary" type="button" onClick={() => navigate("/forum")}>
               {t("home.openChat")}
             </button>
-            <button className="home-btn" type="button" onClick={() => navigate("/reyting")}>
-              {t("nav.ranking")}
+            <button className="home-btn" type="button" onClick={() => navigate("/tadbirlar")}>
+              {t("nav.events")}
             </button>
           </div>
         </section>

@@ -59,8 +59,7 @@ function timeAgo(iso, t) {
 const NAV_ITEMS = [
   { to: '/forum',        labelKey: 'nav.chat',      icon: 'home', exact: true, tab: true },
   { to: '/messages',     labelKey: 'nav.messages',  icon: 'message', tab: true },
-  { to: '/tadbirlar',    labelKey: 'nav.events',    icon: 'calendar' },
-  { to: '/reyting',      labelKey: 'nav.ranking',   icon: 'trophy', tab: true },
+  { to: '/tadbirlar',    labelKey: 'nav.events',    icon: 'calendar', tab: true },
   { to: '/asboblar',     labelKey: 'nav.tools',     icon: 'beaker' },
   { to: '/yangiliklar',  labelKey: 'nav.news',      icon: 'newspaper' },
 ];
