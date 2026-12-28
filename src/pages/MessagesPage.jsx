@@ -672,6 +672,11 @@ export default function MessagesPage({ theme, onThemeToggle }) {
                               className={`chat-bubble ${message.is_mine ? 'is-mine' : 'is-theirs'} ${pickedId === message.id ? 'is-picked' : ''}`}
                               id={`message-${message.id}`}
                               onClick={() => setPickedId((current) => (current === message.id ? null : message.id))}
+                              onDoubleClick={(event) => {
+                                if (event.target.closest('a, button')) return;
+                                window.getSelection()?.removeAllRanges();
+                                startReply(message);
+                              }}
                               {...swipeToReply(() => startReply(message))}
                             >
                               {message.reply_to && (
@@ -712,6 +717,7 @@ export default function MessagesPage({ theme, onThemeToggle }) {
                       <AnswerEditorTools
                         className="messages-editor-tools"
                         onChange={setDraft}
+                        standalone
                         textareaRef={draftRef}
                         value={draft}
                       />
@@ -764,7 +770,11 @@ export default function MessagesPage({ theme, onThemeToggle }) {
                         aria-expanded={toolsOpen}
                         aria-label={t('messages.formula')}
                         className="messages-tool"
-                        onClick={() => setToolsOpen((open) => !open)}
+                        onClick={() => {
+                          // A phone has no room for two keyboards.
+                          if (!toolsOpen && window.matchMedia('(pointer: coarse)').matches) draftRef.current?.blur();
+                          setToolsOpen(!toolsOpen);
+                        }}
                         title={t('messages.formula')}
                         type="button"
                       >
