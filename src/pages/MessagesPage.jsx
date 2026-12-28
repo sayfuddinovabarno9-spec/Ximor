@@ -168,7 +168,7 @@ export default function MessagesPage({ theme, onThemeToggle }) {
   const { language, t } = useLanguage();
   const [showAuth, setShowAuth] = useState(false);
   const [query, setQuery] = useState('');
-  const [contacts, setContacts] = useState([]);
+  const [contacts, setContacts] = useState(null); // people found by the search, null while there is none
   const [conversations, setConversations] = useState([]);
   const [activeConversationId, setActiveConversationId] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -190,6 +190,7 @@ export default function MessagesPage({ theme, onThemeToggle }) {
   const activeIdRef = useRef(null);
   activeIdRef.current = activeConversationId;
   const loadedRef = useRef(false);
+  const startedIdRef = useRef(null);
   const [toolsOpen, setToolsOpen] = useState(false);
 
   // The number on the Messages tab always follows the list on this page.
@@ -218,21 +219,24 @@ export default function MessagesPage({ theme, onThemeToggle }) {
     );
   };
 
-  const loadContacts = useCallback(async (term = '') => {
-    if (!token) return;
+  const search = query.trim().replace(/^@/, '').toLowerCase();
+  const matches = (person) => `${person.name} ${person.username}`.toLowerCase().includes(search);
+  const shownConversations = conversations.filter((item) => item.lastMessage && matches(item.otherUser));
+  const shownContacts = contacts?.filter((person) => !shownConversations.some((item) => item.otherUser.id === person.id));
+
+  const loadContacts = useCallback(async (term, signal) => {
     try {
-      const search = term.trim();
-      const suffix = search ? `?q=${encodeURIComponent(search)}` : '';
-      const response = await fetch(`${BACKEND}/api/messages/users${suffix}`, {
+      const response = await fetch(`${BACKEND}/api/messages/users?q=${encodeURIComponent(term)}`, {
         headers: authHeaders(),
+        signal,
       });
       if (!response.ok) throw new Error('contacts failed');
       const data = await response.json();
       setContacts(Array.isArray(data.users) ? data.users : []);
     } catch {
-      setContacts([]);
+      if (!signal.aborted) setContacts([]);
     }
-  }, [authHeaders, token]);
+  }, [authHeaders]);
 
   const loadConversations = useCallback(async () => {
     if (!token) return [];
@@ -243,9 +247,13 @@ export default function MessagesPage({ theme, onThemeToggle }) {
     const data = await response.json();
     const next = Array.isArray(data.conversations) ? data.conversations : [];
     loadedRef.current = true;
-    setConversations(next);
+    // A chat just opened from the search has no messages, so the server does not list it yet.
+    setConversations((current) => {
+      const started = current.find((item) => item.id === startedIdRef.current && item.id === activeIdRef.current);
+      return started && !next.some((item) => item.id === started.id) ? [started, ...next] : next;
+    });
     setActiveConversationId((current) => (
-      next.some((item) => item.id === current) ? current : isPhone() ? null : next[0]?.id ?? null
+      current && (current === startedIdRef.current || next.some((item) => item.id === current)) ? current : isPhone() ? null : next[0]?.id ?? null
     ));
     return next;
   }, [authHeaders, token]);
@@ -274,7 +282,7 @@ export default function MessagesPage({ theme, onThemeToggle }) {
 
   useEffect(() => {
     if (!token) {
-      setContacts([]);
+      setContacts(null);
       setConversations([]);
       setMessages([]);
       setActiveConversationId(null);
@@ -292,10 +300,12 @@ export default function MessagesPage({ theme, onThemeToggle }) {
   }, [loadConversations, t, token]);
 
   useEffect(() => {
-    if (!token) return undefined;
-    const timer = window.setTimeout(() => loadContacts(query), 250);
-    return () => window.clearTimeout(timer);
-  }, [loadContacts, query, token]);
+    setContacts(null);
+    if (!token || search.length < 2) return undefined;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => loadContacts(search, controller.signal), 250);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [loadContacts, search, token]);
 
   useEffect(() => {
     setMessages([]);
@@ -425,6 +435,7 @@ export default function MessagesPage({ theme, onThemeToggle }) {
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || 'conversation failed');
       setConversations((current) => upsertConversation(current, data.conversation));
+      startedIdRef.current = data.conversation.id;
       setActiveConversationId(data.conversation.id);
       setQuery('');
       setError('');
@@ -508,9 +519,7 @@ export default function MessagesPage({ theme, onThemeToggle }) {
       theme={theme}
       onThemeToggle={onThemeToggle}
       onCompose={() => navigate('/forum')}
-      query={query}
-      onQuery={setQuery}
-      searchPlaceholder={t('messages.searchUsers')}
+      showSearch={false}
     >
       <main className={`messages-shell ${user ? 'is-chat' : ''} ${hasThread ? 'has-thread' : ''}`}>
         {!user ? (
@@ -537,25 +546,26 @@ export default function MessagesPage({ theme, onThemeToggle }) {
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder={t('messages.searchUsers')}
+                  type="search"
                 />
               </label>
 
-              <section className="messages-panel">
+              {(!search || shownConversations.length > 0) && <section className="messages-panel">
                 <div className="messages-panel-title">
                   <strong>{t('messages.conversations')}</strong>
-                  <span>{conversations.length}</span>
+                  <span>{shownConversations.length}</span>
                 </div>
                 {loading ? (
                   <div className="messages-small-empty">{t('common.loading')}</div>
-                ) : conversations.length === 0 ? (
+                ) : shownConversations.length === 0 ? (
                   <div className="messages-small-empty">{t('messages.noConversations')}</div>
                 ) : (
                   <div className="messages-list">
-                    {conversations.map((conversation) => (
+                    {shownConversations.map((conversation) => (
                       <button
                         className={`message-person ${conversation.id === activeConversationId ? 'is-active' : ''} ${conversation.unread_count > 0 ? 'is-unread' : ''} ${conversation.otherUser.online ? 'is-online' : ''}`}
                         key={conversation.id}
-                        onClick={() => setActiveConversationId(conversation.id)}
+                        onClick={() => { setActiveConversationId(conversation.id); setQuery(''); }}
                         type="button"
                       >
                         <Avatar
@@ -581,18 +591,18 @@ export default function MessagesPage({ theme, onThemeToggle }) {
                     ))}
                   </div>
                 )}
-              </section>
+              </section>}
 
-              <section className="messages-panel">
+              {shownContacts && (shownContacts.length > 0 || shownConversations.length === 0) && <section className="messages-panel">
                 <div className="messages-panel-title">
                   <strong>{t('messages.people')}</strong>
-                  <span>{contacts.length}</span>
+                  <span>{shownContacts.length}</span>
                 </div>
-                {contacts.length === 0 ? (
+                {shownContacts.length === 0 ? (
                   <div className="messages-small-empty">{t('messages.noUsers')}</div>
                 ) : (
                   <div className="messages-list">
-                    {contacts.map((contact) => (
+                    {shownContacts.map((contact) => (
                       <button
                         className={`message-person ${contact.online ? 'is-online' : ''}`}
                         disabled={startingId === contact.id}
@@ -612,7 +622,7 @@ export default function MessagesPage({ theme, onThemeToggle }) {
                     ))}
                   </div>
                 )}
-              </section>
+              </section>}
             </aside>
 
             <section

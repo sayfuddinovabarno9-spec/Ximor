@@ -1012,23 +1012,20 @@ function hydrateChatMessage(row, viewerId) {
 }
 
 async function getChatUsers(currentUserId, search = '') {
-  const term = String(search || '').trim().toLowerCase();
-  const like = `%${term}%`;
+  // Only a search by name finds people: there is no way to list every registered user.
+  const term = String(search || '').trim().replace(/^@/, '').toLowerCase().slice(0, 60);
+  if (term.length < 2) return [];
+  const like = `%${term.replace(/[\\%_]/g, '\\$&')}%`;
   const rows = await q(`
     SELECT id, username, name, initials, avatar_url, role, score,
            (last_seen_at IS NOT NULL AND last_seen_at >= NOW() - INTERVAL '5 minutes') AS online
     FROM users
     WHERE id <> $1
       AND banned_at IS NULL
-      AND (
-        $2 = ''
-        OR LOWER(username) LIKE $3
-        OR LOWER(name) LIKE $3
-        OR LOWER(role) LIKE $3
-      )
+      AND (LOWER(username) LIKE $2 OR LOWER(name) LIKE $2)
     ORDER BY score DESC, name ASC
-    LIMIT 40
-  `, [currentUserId, term, like]);
+    LIMIT 20
+  `, [currentUserId, like]);
   return rows;
 }
 
@@ -1128,7 +1125,8 @@ async function getConversationsForUser(userId) {
         AND sender_id <> $1
         AND read_at IS NULL
     ) unread ON TRUE
-    WHERE c.user_low_id = $1 OR c.user_high_id = $1
+    WHERE (c.user_low_id = $1 OR c.user_high_id = $1)
+      AND m.id IS NOT NULL -- a chat is listed after its first message
     ORDER BY COALESCE(m.created_at, c.updated_at) DESC, c.id DESC
   `, [userId]);
   return rows.map(hydrateConversation);

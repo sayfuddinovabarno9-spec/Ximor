@@ -64,7 +64,7 @@ const NAV_ITEMS = [
   { to: '/yangiliklar',  labelKey: 'nav.news',      icon: 'newspaper' },
 ];
 
-export default function Layout({ children, theme, onThemeToggle, onCompose, query, onQuery, searchPlaceholder }) {
+export default function Layout({ children, theme, onThemeToggle, onCompose, query, onQuery, searchPlaceholder, showSearch = true }) {
   const { user, token, logout, authHeaders } = useAuth();
   const { t } = useLanguage();
   const location = useLocation();
@@ -197,7 +197,7 @@ export default function Layout({ children, theme, onThemeToggle, onCompose, quer
 
   return (
     <div className="app" data-theme={theme}>
-      <header className="topbar">
+      <header className={`topbar ${showSearch ? '' : 'has-no-search'}`.trim()}>
         <Link to="/" className="brand" aria-label="ChOUZ Team">
           <BrandMark alt="" className="brand-logo" />
         </Link>
@@ -223,7 +223,7 @@ export default function Layout({ children, theme, onThemeToggle, onCompose, quer
           })}
         </nav>
 
-        <label className="search-box">
+        {showSearch && <label className="search-box">
           <Icon name="search" size={17} />
           <input
             value={query ?? ''}
@@ -231,7 +231,7 @@ export default function Layout({ children, theme, onThemeToggle, onCompose, quer
             placeholder={searchPlaceholder || t('header.search')}
           />
           <span className="search-kbd">⌘K</span>
-        </label>
+        </label>}
 
         <div className="top-actions">
           <LanguageSwitcher />

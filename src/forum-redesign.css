@@ -1253,7 +1253,6 @@ a.home-list-row:hover { background: var(--surface-soft); }
   .app .messages-shell.is-chat { grid-template-columns: minmax(0, 1fr); padding: 10px 10px calc(76px + env(safe-area-inset-bottom)); }
   .app .messages-thread, .app .messages-shell.has-thread .messages-sidebar { display: none; }
   .app .messages-shell.has-thread .messages-thread { display: flex; border-radius: 0; }
-  .app .messages-search { display: none; }
   .app .messages-shell.has-thread { padding: 0; }
   .app:has(.messages-shell.has-thread) { position: fixed; inset: 0 0 auto; height: var(--chat-height, 100dvh); }
   .app:has(.messages-shell.has-thread) > .topbar, .app:has(.messages-shell.has-thread) > .mobile-nav { display: none !important; }
@@ -1360,3 +1359,7 @@ a.home-list-row:hover { background: var(--surface-soft); }
   .app .fk-toggle { padding: 0 10px; }
 }
 @media (max-width: 760px) { .app .focus-editor-write textarea { height: 220px; } }
+
+/* The Messages page has its own search, so the header there has none. */
+.app .messages-search input::-webkit-search-cancel-button { cursor: pointer; }
+@media (max-width: 760px) { .app .topbar.has-no-search { grid-template-areas: 'brand actions'; } }
