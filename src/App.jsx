@@ -20,6 +20,7 @@ import ProfilePage from "./pages/ProfilePage";
 import YangiliklarPage from "./pages/YangiliklarPage";
 import AdminPage from "./pages/AdminPage";
 import ToolsPage from "./pages/ToolsPage";
+import TadbirlarPage from "./pages/TadbirlarPage";
 import HomePage from "./pages/HomePage";
 import MessagesPage from "./pages/MessagesPage";
 import { avatarBg } from "./utils/avatarColor";
@@ -998,6 +999,7 @@ export default function App() {
         <Route path="/saved" element={<Navigate to="/forum?view=saved" replace />} />
         <Route path="/messages" element={<MessagesPage theme={theme} onThemeToggle={toggleTheme} />} />
         <Route path="/chat/admin" element={<Navigate to="/admin" replace />} />
+        <Route path="/tadbirlar" element={<TadbirlarPage theme={theme} onThemeToggle={toggleTheme} />} />
         <Route path="/olimpiadalar" element={<OlimpiadalarPage theme={theme} onThemeToggle={toggleTheme} />} />
         <Route path="/reyting" element={<ReytingPage theme={theme} onThemeToggle={toggleTheme} />} />
         <Route path="/asboblar" element={<ToolsPage theme={theme} onThemeToggle={toggleTheme} />} />

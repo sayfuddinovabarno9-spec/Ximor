@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import AdminEvents from '../components/AdminEvents';
 import Layout from '../components/Layout';
 import { useAuth } from '../context/AuthContext';
 import { avatarBg } from '../utils/avatarColor';
@@ -63,7 +64,8 @@ export default function AdminPage({ theme, onThemeToggle }) {
   const navigate = useNavigate();
   const isAdmin = Boolean(user?.is_admin);
   const canModerate = Boolean(user?.is_admin || user?.is_moderator);
-  const [tab,    setTab]    = useState('overview');
+  const [searchParams] = useSearchParams();
+  const [tab,    setTab]    = useState(() => (searchParams.get('tab') === 'events' ? 'events' : 'overview'));
   const [stats,  setStats]  = useState(null);
   const [users,  setUsers]  = useState([]);
   const [topics, setTopics] = useState([]);
@@ -95,6 +97,7 @@ export default function AdminPage({ theme, onThemeToggle }) {
     'users.unban',
   ]);
   const canAnnounce = hasPermission('notify.announce');
+  const canManageEvents = hasPermission('events.manage');
 
   const api = useCallback(async (path, opts = {}) => {
     const r = await fetch(`${BACKEND}/api/admin${path}`, {
@@ -297,6 +300,7 @@ export default function AdminPage({ theme, onThemeToggle }) {
             { id: 'overview', labelKey: 'admin.overview' },
             canManageUsers ? { id: 'users', labelKey: 'admin.users' } : null,
             { id: 'content', labelKey: 'admin.content' },
+            canManageEvents ? { id: 'events', labelKey: 'nav.events' } : null,
             { id: 'permissions', labelKey: 'admin.permissions' },
             canAnnounce ? { id: 'announce', labelKey: 'admin.announcement' } : null,
           ].filter(Boolean).map(item => (
@@ -550,6 +554,9 @@ export default function AdminPage({ theme, onThemeToggle }) {
             )}
           </div>
         )}
+
+        {/* ── Events ── */}
+        {tab === 'events' && canManageEvents && <AdminEvents onToast={showToast} />}
 
         {/* ── Permissions ── */}
         {tab === 'permissions' && (

@@ -130,6 +130,27 @@ router.patch('/users/:id', async (req, res) => {
   res.json({ ok: true, user });
 });
 
+// ── Events ────────────────────────────────────────────────────────────────────
+function eventRoute(action) {
+  return async (req, res) => {
+    if (!(await requirePermission(req, res, 'events.manage'))) return;
+    const id = Number(req.params.id);
+    if ('id' in req.params && !(Number.isInteger(id) && id > 0 && id < 2 ** 31)) return res.status(400).json({ error: 'Invalid id' });
+    try {
+      const result = await action(req, id);
+      if (!result) return res.status(404).json({ error: 'Tadbir topilmadi' });
+      res.json({ ok: true, event: result });
+    } catch (err) {
+      if (err.status !== 400) throw err;
+      res.status(400).json({ error: err.message });
+    }
+  };
+}
+
+router.post('/events', eventRoute((req) => db.createEvent(req.body, req.user.id)));
+router.put('/events/:id', eventRoute((req, id) => db.updateEvent(id, req.body)));
+router.delete('/events/:id', eventRoute((_req, id) => db.deleteEvent(id)));
+
 // ── Topics ────────────────────────────────────────────────────────────────────
 router.get('/topics', async (_req, res) => {
   res.json(await db.getAdminTopics());

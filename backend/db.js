@@ -1,5 +1,7 @@
 const { Pool } = require('pg');
 const bcrypt    = require('bcryptjs');
+const { cleanEvent } = require('./events');
+const STARTER_EVENTS = require('./starterEvents');
 
 // ── Connection pool ──────────────────────────────────────────────────────────
 const isLocal = !process.env.DATABASE_URL ||
@@ -38,6 +40,7 @@ const PERMISSION_DEFINITIONS = [
   { key: 'answer.correctness', area: 'Answers', label: "Javobni to'g'ri yoki noto'g'ri belgilash", defaultModerator: true },
   { key: 'answer.delete', area: 'Answers', label: "Javobni o'chirish", defaultModerator: false },
   { key: 'topic.feature', area: 'Topics', label: 'Mavzuni mahkamlash yoki qaynoq qilish', defaultModerator: false },
+  { key: 'events.manage', area: 'Events', label: "Tadbirlarni qo'shish va tahrirlash", defaultModerator: false },
   { key: 'notify.announce', area: 'Notify', label: "Umumiy e'lon yuborish", defaultModerator: false },
 ];
 
@@ -273,6 +276,8 @@ async function initSchema() {
     );
   `);
 
+  await initEvents();
+
   for (const permission of PERMISSION_DEFINITIONS) {
     await pool.query(
       `INSERT INTO role_permissions (role, permission_key, allowed)
@@ -282,6 +287,74 @@ async function initSchema() {
     );
   }
 }
+
+// ── Events ───────────────────────────────────────────────────────────────────
+// The starter list goes in only together with the table, so events the staff
+// delete later don't come back on the next restart.
+async function initEvents() {
+  const existing = await q1("SELECT to_regclass('events') AS name");
+  if (existing.name) return;
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query(`
+      CREATE TABLE events (
+        id                    SERIAL PRIMARY KEY,
+        type                  TEXT    NOT NULL DEFAULT 'other',
+        title                 JSONB   NOT NULL,
+        description           JSONB   NOT NULL DEFAULT '{}',
+        location              JSONB   NOT NULL DEFAULT '{}',
+        start_date            DATE,
+        end_date              DATE,
+        month_only            BOOLEAN NOT NULL DEFAULT FALSE,
+        registration_deadline DATE,
+        online                BOOLEAN NOT NULL DEFAULT FALSE,
+        in_uzbekistan         BOOLEAN NOT NULL DEFAULT FALSE,
+        url                   TEXT    NOT NULL DEFAULT '',
+        created_by            INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at            TIMESTAMPTZ DEFAULT NOW()
+      )
+    `);
+    for (const event of STARTER_EVENTS) await insertEvent(client, cleanEvent(event), null);
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+const EVENT_FIELDS = ['type', 'title', 'description', 'location', 'start_date', 'end_date', 'month_only',
+  'registration_deadline', 'online', 'in_uzbekistan', 'url'];
+// Dates leave as plain YYYY-MM-DD: a timestamp would shift by a day between time zones.
+const EVENT_COLUMNS = `id, type, title, description, location, start_date::TEXT, end_date::TEXT, month_only,
+  registration_deadline::TEXT, online, in_uzbekistan, url`;
+
+async function insertEvent(client, event, userId) {
+  const result = await client.query(
+    `INSERT INTO events (${EVENT_FIELDS.join(', ')}, created_by)
+     VALUES (${EVENT_FIELDS.map((_, i) => `$${i + 1}`).join(', ')}, $${EVENT_FIELDS.length + 1})
+     RETURNING ${EVENT_COLUMNS}`,
+    [...EVENT_FIELDS.map((field) => event[field]), userId]
+  );
+  return result.rows[0];
+}
+
+const getEvents = () => q(`SELECT ${EVENT_COLUMNS} FROM events ORDER BY start_date NULLS LAST, id`);
+const getEvent = (id) => q1(`SELECT ${EVENT_COLUMNS} FROM events WHERE id = $1`, [id]);
+const createEvent = (body, userId) => insertEvent(pool, cleanEvent(body), userId);
+
+async function updateEvent(id, body) {
+  const event = cleanEvent(body);
+  return q1(
+    `UPDATE events SET ${EVENT_FIELDS.map((field, i) => `${field} = $${i + 1}`).join(', ')}
+     WHERE id = $${EVENT_FIELDS.length + 1} RETURNING ${EVENT_COLUMNS}`,
+    [...EVENT_FIELDS.map((field) => event[field]), id]
+  );
+}
+
+const deleteEvent = (id) => q1('DELETE FROM events WHERE id = $1 RETURNING id', [id]);
 
 // ── Hydration ─────────────────────────────────────────────────────────────────
 function safeJson(str, fallback) {
@@ -1671,6 +1744,7 @@ module.exports = {
   getChatUsers, getConversationForUser, getOrCreateConversation, getConversationsForUser,
   getConversationMessages, sendConversationMessage, markConversationRead,
   searchTopics,
+  getEvents, getEvent, createEvent, updateEvent, deleteEvent,
   // Admin
   getAdminStats, getAllUsersAdmin, updateUserAdmin, hasAnyAdmin, promoteUserToAdmin, bootstrapConfiguredStaff,
   getRolePermissions, setModeratorPermission, getUserPermissionKeys, userHasPermission, userHasAnyPermission,

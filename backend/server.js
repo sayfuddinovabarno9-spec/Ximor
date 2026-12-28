@@ -10,6 +10,7 @@ const leaderboardRoutes   = require('./routes/leaderboard');
 const notificationsRoutes = require('./routes/notifications');
 const newsRoutes           = require('./routes/news');
 const { getJournalFeed }   = require('./journals');
+const eventsRoutes         = require('./routes/events');
 const adminRoutes          = require('./routes/admin');
 const messagesRoutes       = require('./routes/messages');
 
@@ -59,6 +60,7 @@ app.use('/api/tournaments',   tournamentsRoutes);
 app.use('/api/leaderboard',   leaderboardRoutes);
 app.use('/api/notifications', notificationsRoutes);
 app.use('/api/news',          newsRoutes);
+app.use('/api/events',        eventsRoutes);
 app.use('/api/admin',         adminRoutes);
 app.use('/api/messages',      messagesRoutes);
 

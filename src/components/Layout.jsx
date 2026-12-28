@@ -19,6 +19,7 @@ function Icon({ name, size = 18 }) {
     flask:    "M9 3h6M9 3v7l-5 9a1 1 0 0 0 .9 1.5h12.2A1 1 0 0 0 21 19l-5-9V3M7.5 15h9",
     home:     "M3 12L12 3l9 9M5 10v9a1 1 0 0 0 1 1h4v-5h4v5h4a1 1 0 0 0 1-1v-9",
     grid:     "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
+    calendar: "M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z",
     trophy:   "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM5 5H3v3a4 4 0 0 0 4 4M19 5h2v3a4 4 0 0 1-4 4",
     person:   "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z",
     check:    "M20 6 9 17l-5-5",
@@ -58,6 +59,7 @@ function timeAgo(iso, t) {
 const NAV_ITEMS = [
   { to: '/forum',        labelKey: 'nav.chat',      icon: 'home', exact: true, tab: true },
   { to: '/messages',     labelKey: 'nav.messages',  icon: 'message', tab: true },
+  { to: '/tadbirlar',    labelKey: 'nav.events',    icon: 'calendar' },
   { to: '/reyting',      labelKey: 'nav.ranking',   icon: 'trophy', tab: true },
   { to: '/asboblar',     labelKey: 'nav.tools',     icon: 'beaker' },
   { to: '/yangiliklar',  labelKey: 'nav.news',      icon: 'newspaper' },
