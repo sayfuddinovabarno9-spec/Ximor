@@ -213,8 +213,6 @@ function EditQuestionModal({ onClose, onSubmit, topic }) {
 
             <div className="composer-live-split">
               <div className="composer-live-editor">
-                <AnswerEditorTools onChange={(value) => update('summary', value)} textareaRef={summaryRef} value={form.summary} />
-
                 <div className="composer-question-field">
                   <label htmlFor="question-edit-summary">{t('composer.questionText')}</label>
                   <div
@@ -254,6 +252,7 @@ function EditQuestionModal({ onClose, onSubmit, topic }) {
                     />
                   </div>
                 </div>
+                <AnswerEditorTools onChange={(value) => update('summary', value)} textareaRef={summaryRef} value={form.summary} />
 
                 <div className="composer-meta-grid">
                   <label>
@@ -417,20 +416,19 @@ function FocusedAnswerComposer({
             aria-label={ariaLabel || editorLabel}
             {...answerDropTarget.dropTargetProps}
           >
-            <AnswerEditorTools
-              className="focus-editor-tools"
-              defaultKeyboardOpen={defaultKeyboardOpen}
-              onChange={onChange}
-              textareaRef={textareaRef}
-              value={value}
-            />
-
             <textarea
               id={id}
               onChange={(event) => onChange(event.target.value)}
               placeholder={editorPlaceholder}
               ref={textareaRef}
               rows={12}
+              value={value}
+            />
+            <AnswerEditorTools
+              className="focus-editor-tools"
+              defaultKeyboardOpen={defaultKeyboardOpen}
+              onChange={onChange}
+              textareaRef={textareaRef}
               value={value}
             />
 
@@ -1577,12 +1575,6 @@ export default function QuestionPage() {
                   <Avatar image={user.avatar_url} initials={user.initials} name={user.name} online />
                   <strong>{user.name}</strong>
                 </div>
-                <AnswerEditorTools
-                  onChange={setAnswer}
-                  onKeyboardOpen={() => openFocusedAnswer(true)}
-                  textareaRef={answerRef}
-                  value={answer}
-                />
                 <textarea
                   ref={answerRef}
                   value={answer}
@@ -1590,6 +1582,12 @@ export default function QuestionPage() {
                   onFocus={() => openFocusedAnswer(false)}
                   placeholder={t('forum.answerPlaceholder')}
                   rows={5}
+                />
+                <AnswerEditorTools
+                  onChange={setAnswer}
+                  onKeyboardOpen={() => openFocusedAnswer(true)}
+                  textareaRef={answerRef}
+                  value={answer}
                 />
                 {answerImages.length > 0 && (
                   <div className="composer-editor-images">

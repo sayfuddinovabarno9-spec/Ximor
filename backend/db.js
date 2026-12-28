@@ -1235,6 +1235,7 @@ async function getNotifications(userId) {
     SELECT id, type, topic_id, message, read, created_at
     FROM notifications
     WHERE user_id = $1
+      AND type <> 'message' -- old chat entries; chats have their own counter
     ORDER BY created_at DESC
     LIMIT 20
   `, [userId]);

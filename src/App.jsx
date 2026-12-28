@@ -656,7 +656,6 @@ function ThreadDrawer({
           {...answerDropTarget.dropTargetProps}
         >
           <label htmlFor="answer">{t('forum.writeAnswer')}</label>
-          <AnswerEditorTools onChange={setAnswer} textareaRef={answerRef} value={answer} />
           <textarea
             id="answer"
             ref={answerRef}
@@ -664,6 +663,7 @@ function ThreadDrawer({
             placeholder={t('forum.answerPlaceholder')}
             value={answer}
           />
+          <AnswerEditorTools onChange={setAnswer} textareaRef={answerRef} value={answer} />
           {answerImages.length > 0 && (
             <div className="composer-editor-images">
               {answerImages.map((image) => (
@@ -847,12 +847,6 @@ function ComposerModal({ draftKey, onClose, onSubmit }) {
 
             <div className="composer-live-split">
               <div className="composer-live-editor">
-                <AnswerEditorTools
-                  onChange={(nextValue) => update("summary", nextValue)}
-                  textareaRef={summaryRef}
-                  value={form.summary}
-                />
-
                 <div className="composer-question-field">
                   <label htmlFor="composer-question">{t('composer.questionText')}</label>
                   <div
@@ -892,6 +886,11 @@ function ComposerModal({ draftKey, onClose, onSubmit }) {
                     />
                   </div>
                 </div>
+                <AnswerEditorTools
+                  onChange={(nextValue) => update("summary", nextValue)}
+                  textareaRef={summaryRef}
+                  value={form.summary}
+                />
 
                 <div className="composer-meta-grid">
                   <label>

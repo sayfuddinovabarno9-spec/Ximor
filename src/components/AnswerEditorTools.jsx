@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { FORMULA_GROUPS, QUICK_KEYS } from '../utils/formulaKeys';
 import { KatexSpan, hasLatex } from './Latex';
@@ -97,6 +97,12 @@ export default function AnswerEditorTools({
   const { t } = useLanguage();
   const [keyboardOpen, setKeyboardOpen] = useState(defaultKeyboardOpen);
   const [groupId, setGroupId] = useState(FORMULA_GROUPS[0].id);
+  const panelRef = useRef(null);
+  const openedByHandRef = useRef(false);
+  // The keyboard opens under the text, so bring it into view when it lands below the edge.
+  useEffect(() => {
+    if (keyboardOpen && openedByHandRef.current) panelRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [keyboardOpen]);
   const group = FORMULA_GROUPS.find((item) => item.id === groupId);
 
   const place = (nextValue, cursor) => {
@@ -139,7 +145,11 @@ export default function AnswerEditorTools({
             aria-expanded={onKeyboardOpen ? undefined : keyboardOpen}
             aria-haspopup={onKeyboardOpen ? 'dialog' : undefined}
             className="fk-toggle"
-            onClick={() => (onKeyboardOpen ? onKeyboardOpen() : setKeyboardOpen((open) => !open))}
+            onClick={() => {
+              if (onKeyboardOpen) { onKeyboardOpen(); return; }
+              openedByHandRef.current = true;
+              setKeyboardOpen((open) => !open);
+            }}
             type="button"
           >
             <svg aria-hidden="true" fill="none" height="17" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="17">
@@ -151,7 +161,7 @@ export default function AnswerEditorTools({
       )}
 
       {(standalone || keyboardOpen) && (
-        <section aria-label={t('composer.mathKeyboard')} className="fk-panel">
+        <section aria-label={t('composer.mathKeyboard')} className="fk-panel" ref={panelRef}>
           {standalone && hasLatex(value || '') && (
             <div aria-label={t('composer.previewLabel')} className="fk-preview"><RichText text={value} /></div>
           )}

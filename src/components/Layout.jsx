@@ -131,7 +131,11 @@ export default function Layout({ children, theme, onThemeToggle, onCompose, quer
     const es = new EventSource(`${BACKEND}/api/forum/stream`);
     es.addEventListener('notification', () => {
       fetchNotifications();
+    });
+    // Sent when a chat message arrives or is read.
+    es.addEventListener('messages', () => {
       fetchMessageUnread();
+      window.dispatchEvent(new CustomEvent('ximor:messages-changed'));
     });
     return () => es.close();
   }, [token, fetchNotifications, fetchMessageUnread]);

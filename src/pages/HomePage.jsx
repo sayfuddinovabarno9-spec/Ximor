@@ -45,12 +45,6 @@ export default function HomePage({ theme = "light", onThemeToggle }) {
     return () => { alive = false; };
   }, []);
 
-  const roadmap = [
-    { label: t("home.now"), text: t("home.nowItems"), state: "now" },
-    { label: t("home.next"), text: t("home.nextItems"), state: "next" },
-    { label: t("home.later"), text: t("home.laterItems"), state: "later" },
-  ];
-
   return (
     <div className="app home-tg" data-theme={theme}>
       <header className="home-bar">
@@ -138,24 +132,6 @@ export default function HomePage({ theme = "light", onThemeToggle }) {
             <div className="home-list"><JournalFeed limit={5} /></div>
           </section>
         </div>
-
-        <section className="home-section">
-          <div className="home-card">
-            <h2>{t("home.aboutHeading")}</h2>
-            <p>{t("home.aboutText")}</p>
-            <div className="home-roadmap">
-              {roadmap.map(step => (
-                <div className={`home-step home-step--${step.state}`} key={step.state}>
-                  <span className="home-step-dot" />
-                  <span>
-                    <strong>{step.label}</strong>
-                    <small>{step.text}</small>
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
 
         <section className="home-join">
           <h2>{t("home.join")}</h2>

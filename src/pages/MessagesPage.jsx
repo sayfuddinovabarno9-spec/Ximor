@@ -189,7 +189,13 @@ export default function MessagesPage({ theme, onThemeToggle }) {
   const draftsRef = useRef(new Map());
   const activeIdRef = useRef(null);
   activeIdRef.current = activeConversationId;
+  const loadedRef = useRef(false);
   const [toolsOpen, setToolsOpen] = useState(false);
+
+  // The number on the Messages tab always follows the list on this page.
+  useEffect(() => {
+    if (loadedRef.current) emitUnreadCount(conversations);
+  }, [conversations]);
 
   const activeConversation = useMemo(
     () => conversations.find((item) => item.id === activeConversationId) || null,
@@ -236,8 +242,8 @@ export default function MessagesPage({ theme, onThemeToggle }) {
     if (!response.ok) throw new Error('conversations failed');
     const data = await response.json();
     const next = Array.isArray(data.conversations) ? data.conversations : [];
+    loadedRef.current = true;
     setConversations(next);
-    emitUnreadCount(next);
     setActiveConversationId((current) => (
       next.some((item) => item.id === current) ? current : isPhone() ? null : next[0]?.id ?? null
     ));
@@ -256,11 +262,7 @@ export default function MessagesPage({ theme, onThemeToggle }) {
       if (activeIdRef.current !== conversationId) return;
       setMessages(Array.isArray(data.messages) ? data.messages : []);
       if (data.conversation) {
-        setConversations((current) => {
-          const updated = upsertConversation(current, data.conversation);
-          emitUnreadCount(updated);
-          return updated;
-        });
+        setConversations((current) => upsertConversation(current, data.conversation));
       }
       setError('');
     } catch {
@@ -277,7 +279,6 @@ export default function MessagesPage({ theme, onThemeToggle }) {
       setMessages([]);
       setActiveConversationId(null);
       setLoading(false);
-      emitUnreadCount([]);
       return undefined;
     }
 
@@ -300,24 +301,31 @@ export default function MessagesPage({ theme, onThemeToggle }) {
     setMessages([]);
     stickToEndRef.current = true;
     if (!activeConversationId) return;
+    // Opening a chat clears its number at once, without waiting for the server.
+    setConversations((current) => current.map((item) => (
+      item.id === activeConversationId && item.unread_count ? { ...item, unread_count: 0 } : item
+    )));
     loadMessages(activeConversationId);
   }, [activeConversationId, loadMessages]);
 
   useEffect(() => {
     if (!token) return undefined;
     // Loading messages marks them as seen, so a tab in the background only refreshes the list.
-    const refresh = () => {
-      loadConversations().catch(() => {});
+    // They go first: a list loaded before that would bring the old number back.
+    const refresh = async () => {
       if (activeConversationId && !document.hidden) {
-        loadMessages(activeConversationId, { silent: true });
+        await loadMessages(activeConversationId, { silent: true });
       }
+      loadConversations().catch(() => {});
     };
     const onVisible = () => { if (!document.hidden) refresh(); };
     const timer = window.setInterval(refresh, 4500);
     document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('ximor:messages-changed', refresh);
     return () => {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('ximor:messages-changed', refresh);
     };
   }, [activeConversationId, loadConversations, loadMessages, token]);
 
@@ -416,11 +424,7 @@ export default function MessagesPage({ theme, onThemeToggle }) {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || 'conversation failed');
-      setConversations((current) => {
-        const updated = upsertConversation(current, data.conversation);
-        emitUnreadCount(updated);
-        return updated;
-      });
+      setConversations((current) => upsertConversation(current, data.conversation));
       setActiveConversationId(data.conversation.id);
       setQuery('');
       setError('');
@@ -465,11 +469,7 @@ export default function MessagesPage({ theme, onThemeToggle }) {
         ));
       }
       if (data.conversation) {
-        setConversations((current) => {
-          const updated = upsertConversation(current, data.conversation);
-          emitUnreadCount(updated);
-          return updated;
-        });
+        setConversations((current) => upsertConversation(current, data.conversation));
       }
       if (stillOpen) {
         setDraft('');
@@ -713,15 +713,6 @@ export default function MessagesPage({ theme, onThemeToggle }) {
                   </div>
 
                   <form className="messages-composer" onSubmit={submitMessage}>
-                    {toolsOpen && (
-                      <AnswerEditorTools
-                        className="messages-editor-tools"
-                        onChange={setDraft}
-                        standalone
-                        textareaRef={draftRef}
-                        value={draft}
-                      />
-                    )}
                     {replyTo && (
                       <div className="messages-reply">
                         <Icon name="reply" size={22} />
@@ -800,6 +791,15 @@ export default function MessagesPage({ theme, onThemeToggle }) {
                         <Icon name="send" size={20} />
                       </button>
                     </div>
+                    {toolsOpen && (
+                      <AnswerEditorTools
+                        className="messages-editor-tools"
+                        onChange={setDraft}
+                        standalone
+                        textareaRef={draftRef}
+                        value={draft}
+                      />
+                    )}
                   </form>
                 </>
               ) : (

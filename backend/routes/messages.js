@@ -89,7 +89,8 @@ router.get('/conversations/:id/messages', async (req, res, next) => {
       limit: req.query.limit,
     });
     if (!messages) return res.status(404).json({ error: 'Suhbat topilmadi' });
-    await db.markConversationRead(conversationId, req.user.id);
+    const newlyRead = await db.markConversationRead(conversationId, req.user.id);
+    if (newlyRead > 0) broadcast('messages', { conversationId });
     const conversation = await db.getConversationForUser(conversationId, req.user.id);
     res.json({ messages, conversation });
   } catch (err) {
@@ -111,15 +112,8 @@ router.post('/conversations/:id/messages', async (req, res, next) => {
     if (!message) return res.status(404).json({ error: 'Suhbat topilmadi' });
 
     const conversation = await db.getConversationForUser(conversationId, req.user.id);
-    if (conversation?.otherUser?.id) {
-      await db.createNotification(
-        conversation.otherUser.id,
-        'message',
-        null,
-        `${req.user.name} sizga yangi xabar yubordi`
-      );
-      broadcast('notification', { type: 'message', conversationId });
-    }
+    // New messages are counted on the Messages tab only; the bell is for the forum.
+    broadcast('messages', { conversationId });
 
     res.json({ ok: true, message, conversation });
   } catch (err) {
@@ -130,7 +124,8 @@ router.post('/conversations/:id/messages', async (req, res, next) => {
 // POST /api/messages/conversations/:id/read — mark messages as read
 router.post('/conversations/:id/read', async (req, res, next) => {
   try {
-    await db.markConversationRead(Number(req.params.id), req.user.id);
+    const newlyRead = await db.markConversationRead(Number(req.params.id), req.user.id);
+    if (newlyRead > 0) broadcast('messages', { conversationId: Number(req.params.id) });
     res.json({ ok: true });
   } catch (err) {
     next(err);
