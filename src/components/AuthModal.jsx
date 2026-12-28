@@ -20,12 +20,13 @@ function loadGoogleScript() {
   });
 }
 
-export default function AuthModal({ onClose, onSuccess }) {
-  const { login, register, loginWithGoogle } = useAuth();
+export default function AuthModal({ onClose, onSuccess, resetToken = '' }) {
+  const { login, register, loginWithGoogle, forgotPassword, resetPassword } = useAuth();
   const { t, language } = useLanguage();
   const [showPassword, setShowPassword] = useState(false);
   const googleRef = useRef(null);
-  const [mode, setMode]     = useState('login');
+  const [mode, setMode]     = useState(resetToken ? 'reset' : 'login'); // login | register | forgot | reset
+  const [sent, setSent]     = useState(false);
   const [busy, setBusy]     = useState(false);
   const [error, setError]   = useState('');
   const [form, setForm]     = useState({ username: '', name: '', email: '', password: '' });
@@ -78,6 +79,12 @@ export default function AuthModal({ onClose, onSuccess }) {
     try {
       if (mode === 'login') {
         await login(form.email, form.password);
+      } else if (mode === 'forgot') {
+        await forgotPassword(form.email, language);
+        setSent(true);
+        return;
+      } else if (mode === 'reset') {
+        await resetPassword(resetToken, form.password);
       } else {
         await register(form.username, form.name, form.password, form.email);
       }
@@ -90,7 +97,10 @@ export default function AuthModal({ onClose, onSuccess }) {
     }
   };
 
-  const switchMode = (m) => { setMode(m); setError(''); };
+  const switchMode = (m) => { setMode(m); setError(''); setSent(false); };
+  const isRecovery = mode === 'forgot' || mode === 'reset';
+  const title = { login: t('auth.welcome'), register: t('auth.createAccount'), forgot: t('auth.forgotTitle'), reset: t('auth.resetTitle') }[mode];
+  const action = { login: t('auth.login'), register: t('auth.createAccount'), forgot: t('auth.sendLink'), reset: t('auth.savePassword') }[mode];
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -98,27 +108,27 @@ export default function AuthModal({ onClose, onSuccess }) {
         {/* Header */}
         <div className="auth-modal__head">
           <span className="auth-modal__logo"><BrandMark className="auth-brand-logo" variant="mark" alt="" /></span>
-          <h2>{mode === 'login' ? t('auth.welcome') : t('auth.createAccount')}</h2>
-          <p>{t('auth.subtitle')}</p>
+          <h2>{title}</h2>
+          <p>{mode === 'forgot' ? t('auth.forgotText') : mode === 'reset' ? t('auth.resetText') : t('auth.subtitle')}</p>
           <button type="button" className="auth-modal__close" aria-label={t('common.close')} onClick={onClose}>×</button>
         </div>
 
         {GOOGLE_CLIENT_ID && (
-          <>
+          <div hidden={isRecovery}>
             <div className="auth-modal__google" ref={googleRef} />
             <div className="auth-modal__divider"><span>{t('auth.orEmail')}</span></div>
-          </>
+          </div>
         )}
 
         {/* Tabs */}
-        <div className="auth-modal__tabs">
+        {!isRecovery && <div className="auth-modal__tabs">
           <button type="button" className={mode === 'login' ? 'is-active' : ''} onClick={() => switchMode('login')}>
             {t('auth.login')}
           </button>
           <button type="button" className={mode === 'register' ? 'is-active' : ''} onClick={() => switchMode('register')}>
             {t('auth.register')}
           </button>
-        </div>
+        </div>}
 
         {/* Register-only fields */}
         {mode === 'register' && (
@@ -131,10 +141,10 @@ export default function AuthModal({ onClose, onSuccess }) {
           </>
         )}
 
-        <label>
+        {mode !== 'reset' && !sent && <label>
           {t('auth.email')}
           <input
-            ref={mode === 'login' ? firstRef : null}
+            ref={mode === 'register' ? null : firstRef}
             type="email"
             placeholder="aziza@example.com"
             value={form.email}
@@ -142,7 +152,7 @@ export default function AuthModal({ onClose, onSuccess }) {
             required
             autoComplete="email"
           />
-        </label>
+        </label>}
 
         {mode === 'register' && (
           <label>
@@ -157,26 +167,35 @@ export default function AuthModal({ onClose, onSuccess }) {
           </label>
         )}
 
-        <label>
-          {t('auth.password')}
+        {mode !== 'forgot' && <label>
+          {mode === 'reset' ? t('auth.newPassword') : t('auth.password')}
           <span className="auth-password">
-            <input type={showPassword ? 'text' : 'password'} placeholder={mode === 'register' ? t('auth.minPassword') : '••••••'}
+            <input ref={mode === 'reset' ? firstRef : null} type={showPassword ? 'text' : 'password'} placeholder={mode === 'login' ? '••••••' : t('auth.minPassword')}
+                   minLength={mode === 'login' ? undefined : 6}
                    value={form.password} onChange={e => set('password', e.target.value)}
                    required autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
             <button type="button" onClick={() => setShowPassword(v => !v)}>
               {showPassword ? t('auth.hide') : t('auth.show')}
             </button>
           </span>
-        </label>
+        </label>}
+
+        {mode === 'login' && (
+          <button type="button" className="auth-modal__forgot" onClick={() => switchMode('forgot')}>{t('auth.forgot')}</button>
+        )}
+
+        {sent && <p className="auth-modal__sent" role="status">{t('auth.linkSent', { email: form.email })}</p>}
 
         {error && <p className="auth-modal__error">{error}</p>}
 
-        <button className="primary-button auth-modal__submit" type="submit" disabled={busy}>
-          {busy ? t('common.loading') : mode === 'login' ? t('auth.login') : t('auth.createAccount')}
-        </button>
+        {!sent && <button className="primary-button auth-modal__submit" type="submit" disabled={busy}>
+          {busy ? t('common.loading') : action}
+        </button>}
 
         <p className="auth-modal__hint">
-          {mode === 'login'
+          {isRecovery
+            ? <button type="button" onClick={() => switchMode(mode === 'reset' ? 'forgot' : 'login')}>{mode === 'reset' ? t('auth.newLink') : t('auth.backToLogin')}</button>
+            : mode === 'login'
             ? <>{t('auth.noAccount')} <button type="button" onClick={() => switchMode('register')}>{t('auth.registerAction')}</button></>
             : <>{t('auth.haveAccount')} <button type="button" onClick={() => switchMode('login')}>{t('auth.loginAction')}</button></>}
         </p>

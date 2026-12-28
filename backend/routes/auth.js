@@ -1,7 +1,9 @@
+const crypto    = require('crypto');
 const express   = require('express');
 const bcrypt    = require('bcryptjs');
 const rateLimit = require('express-rate-limit');
 const db        = require('../db');
+const mailer    = require('../mailer');
 const { sign, requireAuth } = require('../middleware/auth');
 
 const router = express.Router();
@@ -74,6 +76,15 @@ const loginLimiter = rateLimit({
   message: { error: "Juda ko'p urinish. 15 daqiqadan keyin qayta urinib ko'ring." },
 });
 
+// Keyed by email, so one person's requests never use up another person's limit.
+const forgotLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, max: 5, standardHeaders: true, legacyHeaders: false,
+  keyGenerator: req => String(req.body?.email || '').toLowerCase().trim(),
+  message: { error: "Juda ko'p urinish. 1 soatdan keyin qayta urinib ko'ring.", code: 'too_many' },
+});
+
+const hashToken = token => crypto.createHash('sha256').update(token).digest('hex');
+
 // ── POST /api/auth/register ───────────────────────────────────────────────────
 router.post('/register', registerLimiter, async (req, res) => {
   const { username, name, password, email } = req.body || {};
@@ -130,6 +141,51 @@ router.post('/login', loginLimiter, async (req, res) => {
   await db.markUserSeen(user.id);
   const token = signUser(user);
   res.json({ token, user: await publicUser(user) });
+});
+
+// ── POST /api/auth/forgot-password ────────────────────────────────────────────
+// Answers the same way whether or not the email is registered.
+router.post('/forgot-password', forgotLimiter, async (req, res) => {
+  const email = String(req.body?.email || '').toLowerCase().trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+    return res.status(400).json({ error: "Email manzili noto'g'ri", code: 'bad_email' });
+
+  const canSend = mailer.isConfigured();
+  const user = await db.getUserByEmail(email);
+  if (user) {
+    const token = crypto.randomBytes(32).toString('hex');
+    await db.savePasswordReset(user.id, hashToken(token));
+    const origin = (process.env.FRONTEND_ORIGIN || 'http://localhost:5173').replace(/\/$/, '');
+    // The token sits in the #fragment, which browsers never send to servers.
+    const link = `${origin}/forum#reset=${token}`;
+    if (canSend) {
+      mailer.sendPasswordReset({ to: user.email, link, language: req.body?.language })
+        .catch(err => console.error('Password reset email failed:', err.message));
+    } else {
+      // Until email is set up, the site owner can take the link from the server logs.
+      console.warn(`RESEND_API_KEY / MAIL_FROM not set. Password reset link for user #${user.id}: ${link}`);
+    }
+  }
+  if (!canSend)
+    return res.status(503).json({ error: "Email yuborish hali sozlanmagan. Administratorga murojaat qiling.", code: 'mail_off' });
+  res.json({ ok: true });
+});
+
+// ── POST /api/auth/reset-password ─────────────────────────────────────────────
+router.post('/reset-password', async (req, res) => {
+  const { token, password } = req.body || {};
+  if (typeof password !== 'string' || password.length < 6)
+    return res.status(400).json({ error: "Parol kamida 6 ta belgi bo'lishi kerak", code: 'short_password' });
+  if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token))
+    return res.status(400).json({ error: "Havola eskirgan yoki ishlatilgan", code: 'bad_link' });
+
+  const done = await db.resetPasswordByToken(hashToken(token), await bcrypt.hash(password, 10));
+  if (!done) return res.status(400).json({ error: "Havola eskirgan yoki ishlatilgan", code: 'bad_link' });
+
+  const user = await db.getUserById(done.id);
+  if (user.banned_at) return res.status(403).json({ error: 'Hisob bloklangan', code: 'banned' });
+  await db.markUserSeen(user.id);
+  res.json({ token: signUser(user), user: await publicUser(user) });
 });
 
 // ── POST /api/auth/google ─────────────────────────────────────────────────────

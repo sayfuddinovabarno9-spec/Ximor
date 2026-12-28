@@ -69,6 +69,11 @@ export default function Layout({ children, theme, onThemeToggle, onCompose, quer
   const location = useLocation();
   const navigate = useNavigate();
   const [showAuth, setShowAuth] = useState(false);
+
+  // A reset link opens its own window (see Forum); don't leave this one on top of it.
+  useEffect(() => {
+    if (location.hash.startsWith('#reset=')) setShowAuth(false);
+  }, [location.hash]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);

@@ -21,7 +21,11 @@ async function getAuthUser(req) {
   const payload = token ? verify(token) : null;
   if (!payload?.id) return null;
   const db = require('../db');
-  return db.getUserById(payload.id);
+  const user = await db.getUserById(payload.id);
+  // Sessions issued before the last password reset are no longer valid.
+  if (user?.password_changed_at &&
+      payload.iat < Math.floor(new Date(user.password_changed_at).getTime() / 1000)) return null;
+  return user;
 }
 
 /** Express middleware — attaches req.user or returns 401 */

@@ -176,6 +176,13 @@ async function initSchema() {
     ALTER TABLE users ADD COLUMN IF NOT EXISTS study_goal    TEXT        DEFAULT '';
     ALTER TABLE users ADD COLUMN IF NOT EXISTS interests     TEXT        DEFAULT '[]';
     ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen_at  TIMESTAMPTZ;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS password_changed_at TIMESTAMPTZ;
+
+    CREATE TABLE IF NOT EXISTS password_resets (
+      user_id    INTEGER     PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      token_hash TEXT        UNIQUE NOT NULL,
+      expires_at TIMESTAMPTZ NOT NULL
+    );
     UPDATE users SET is_moderator = TRUE WHERE role = 'Moderator' AND is_moderator = FALSE;
     UPDATE users
        SET role = 'Mutaxassis'
@@ -605,9 +612,33 @@ async function getUserByEmail(email) {
 async function getUserById(id) {
   return q1(`
     SELECT id, username, name, initials, role, score, email, is_admin, is_moderator, banned_at,
-           bio, avatar_url, cover_url, headline, location, website, study_goal, interests, last_seen_at
+           bio, avatar_url, cover_url, headline, location, website, study_goal, interests, last_seen_at, password_changed_at
     FROM users WHERE id = $1
   `, [id]);
+}
+
+// One active reset token per user; only its hash is stored.
+async function savePasswordReset(userId, tokenHash) {
+  await pool.query(`
+    INSERT INTO password_resets (user_id, token_hash, expires_at)
+    VALUES ($1, $2, NOW() + INTERVAL '1 hour')
+    ON CONFLICT (user_id) DO UPDATE
+      SET token_hash = EXCLUDED.token_hash, expires_at = EXCLUDED.expires_at
+  `, [userId, tokenHash]);
+}
+
+// Consumes the token and sets the password in a single statement, so a link works only once.
+async function resetPasswordByToken(tokenHash, passwordHash) {
+  return q1(`
+    WITH used AS (
+      DELETE FROM password_resets
+       WHERE token_hash = $1 AND expires_at > NOW()
+      RETURNING user_id
+    )
+    UPDATE users SET password = $2, password_changed_at = $3
+      FROM used WHERE users.id = used.user_id
+    RETURNING users.id
+  `, [tokenHash, passwordHash, new Date()]); // app clock, to compare with JWT iat
 }
 
 async function markUserSeen(userId) {
@@ -1609,7 +1640,7 @@ module.exports = {
   initSchema, seedDemo,
   getAllTopics, getTopicWithAnswers, saveTopic, updateTopic, updateScore, acceptAnswer,
   saveAnswer, saveAnswerReply,
-  createUser, getUserByUsername, getUserByEmail, getUserById, markUserSeen, addUserScore, getUserProfile,
+  createUser, getUserByUsername, getUserByEmail, getUserById, savePasswordReset, resetPasswordByToken, markUserSeen, addUserScore, getUserProfile,
   getUserAnswers, updateUserProfile, updateUserBio,
   getAllTournaments, getTournamentById, registerForTournament,
   getLeaderboard,

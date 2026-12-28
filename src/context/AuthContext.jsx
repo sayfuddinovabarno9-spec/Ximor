@@ -136,13 +136,40 @@ export function AuthProvider({ children }) {
     return data.user;
   }, [saveSession, t]);
 
+  const authError = useCallback((data) => {
+    const known = ['too_many', 'bad_email', 'mail_off', 'short_password', 'bad_link', 'banned'];
+    return new Error(known.includes(data.code) ? t(`auth.err_${data.code}`) : data.error || t('auth.resetError'));
+  }, [t]);
+
+  const forgotPassword = useCallback(async (email, language) => {
+    const res  = await fetch(`${API}/api/auth/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, language }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw authError(data);
+  }, [authError]);
+
+  const resetPassword = useCallback(async (resetToken, password) => {
+    const res  = await fetch(`${API}/api/auth/reset-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: resetToken, password }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw authError(data);
+    saveSession(data.token, data.user);
+    return data.user;
+  }, [authError, saveSession]);
+
   /** Attach auth header to fetch options */
   const authHeaders = useCallback(() =>
     token ? { Authorization: `Bearer ${token}` } : {}
   , [token]);
 
   return (
-    <AuthContext.Provider value={{ user, token, login, register, loginWithGoogle, logout, authHeaders, refreshUser, updateLocalUser }}>
+    <AuthContext.Provider value={{ user, token, login, register, loginWithGoogle, forgotPassword, resetPassword, logout, authHeaders, refreshUser, updateLocalUser }}>
       {children}
     </AuthContext.Provider>
   );

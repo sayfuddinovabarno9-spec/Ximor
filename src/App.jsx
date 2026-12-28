@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Navigate, Routes, Route, useNavigate, useSearchParams } from "react-router-dom";
+import { Navigate, Routes, Route, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import "./App.css";
 import "./forum-redesign.css";
 import { useForumStream } from "./hooks/useForumStream";
@@ -967,9 +967,20 @@ export default function App() {
 }
 
 function Forum({ theme, onThemeToggle }) {
+  const location = useLocation();
+  const [resetToken, setResetToken] = useState('');
   const { user, token, logout, authHeaders } = useAuth();
   const { t } = useLanguage();
   const navigate                  = useNavigate();
+
+  // Password reset links look like /forum#reset=<token>; take the token out of the address bar.
+  useEffect(() => {
+    const match = location.hash.match(/^#reset=([a-f0-9]{64})$/);
+    if (!match) return;
+    setResetToken(match[1]);
+    setShowAuth(false);
+    navigate({ pathname: location.pathname, search: location.search }, { replace: true });
+  }, [location, navigate]);
   const [searchParams, setSearchParams] = useSearchParams();
   const [showAuth, setShowAuth]   = useState(false);
   const [topics, setTopics] = useState([]);
@@ -1617,7 +1628,8 @@ function Forum({ theme, onThemeToggle }) {
       </div>
 
       {showComposer && <ComposerModal onClose={() => setShowComposer(false)} onSubmit={handleCreateTopic} />}
-      {showAuth && <AuthModal onClose={() => setShowAuth(false)} onSuccess={() => showToast(t('auth.welcome'))} />}
+      {resetToken && <AuthModal key={resetToken} resetToken={resetToken} onClose={() => setResetToken('')} onSuccess={() => showToast(t('auth.welcome'))} />}
+      {showAuth && !resetToken && <AuthModal onClose={() => setShowAuth(false)} onSuccess={() => showToast(t('auth.welcome'))} />}
     </Layout>
   );
 }
