@@ -45,3 +45,16 @@
   .flame-name { font-size: 28px; }
   .flame-tool { flex: 1; min-height: 46px; padding: 8px 10px; font-size: 14px; }
 }
+
+.bench { position: relative; display: grid; gap: 4px; touch-action: pan-y; cursor: crosshair; }
+.bench p { margin: 0; font-size: 14px; font-weight: 600; color: var(--muted); }
+.bench-mix, .bench-one { position: relative; height: 84px; overflow: hidden; border-radius: 12px; background: #000; isolation: isolate; }
+.bench-one { height: 56px; }
+.bench img { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: lighten; pointer-events: none; }
+.bench-one span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 15px; color: #a9afbe; }
+.bench > i { position: absolute; top: 24px; bottom: 24px; width: 1px; background: #fff; pointer-events: none; }
+.bench > i b { position: absolute; top: 2px; left: 0; padding: 3px 7px; border-radius: 6px; background: #fff; color: #161a26; font: 600 13px/1.2 var(--font-sans); white-space: nowrap; }
+.flame-metals.is-hunt button:last-child { grid-column: auto; }
+.flame-metals.is-hunt button { min-height: 58px; gap: 3px; }
+.flame-metals.is-hunt button:disabled { opacity: .5; cursor: default; }
+.flame-metals small { font-size: 13px; font-weight: 400; color: var(--subtle); }

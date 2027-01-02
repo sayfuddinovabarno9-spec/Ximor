@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import FlaskReview from '../components/FlaskReview';
 import FlaskStage, { Formula, newRun } from '../components/FlaskStage';
 import Layout from '../components/Layout';
 import { useLanguage } from '../context/LanguageContext';
@@ -131,6 +132,7 @@ function Game({ day, lang, onMode, t }) {
                 <span>{byId(hidden).name[lang]}</span>
               </div>
               {notes}
+              {tests.length > 0 && <FlaskReview hidden={hidden} lang={lang} shelf={shelf.map((item) => item.id)} suspects={suspects} tests={tests} />}
               {day ? (
                 <>
                   <div className="kun-actions">

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Formula } from '../components/FlaskStage';
 import Layout from '../components/Layout';
+import MoleculeBuilder, { BUILD_TEXT } from '../components/MoleculeBuilder';
 import MoleculeStage from '../components/MoleculeStage';
 import { useLanguage } from '../context/LanguageContext';
 import { MOLECULES, MOLECULE_TEXT, SHAPES, newQuiz } from '../utils/molecules';
@@ -39,28 +40,31 @@ export default function MoleculePage({ theme, onThemeToggle }) {
   const [best, setBest] = useState(readBest);
   const [model, setModel] = useState(MOLECULES[5]);
   const [lone, setLone] = useState(true);
+  const [built, setBuilt] = useState(null);
   useEffect(() => { document.title = `${t.title} — ChOUZ Team`; }, [t.title]);
 
   const over = step >= quiz.length;
   const now = quiz[Math.min(step, quiz.length - 1)];
   const score = log.filter(Boolean).length;
-  const item = mode === 'quiz' ? now.item : model;
-  const real = mode === 'atlas' || picked !== null || over;
+  const item = mode === 'quiz' ? now.item : mode === 'build' ? built : model;
+  const real = mode !== 'quiz' || picked !== null || over;
   const answer = (shape) => { setPicked(shape); setLog([...log, shape === now.item.shape]); };
   const next = () => {
     if (step + 1 === quiz.length && score > best) { setBest(score); saveBest(score); }
     setStep(step + 1); setPicked(null);
   };
   const again = () => { setQuiz(newQuiz()); setStep(0); setLog([]); setPicked(null); };
-  const loneSwitch = item.lone.length > 0 && <button aria-pressed={lone} className="flame-tool molecule-tool" onClick={() => setLone(!lone)} type="button"><i />{t.lone}</button>;
+  const loneSwitch = item?.lone.length > 0 && <button aria-pressed={lone} className="flame-tool molecule-tool" onClick={() => setLone(!lone)} type="button"><i />{t.lone}</button>;
+
+  const tabs = <div className="lab-tabs is-three">{['quiz', 'build', 'atlas'].map((name) => <button aria-pressed={mode === name} key={name} onClick={() => setMode(name)} type="button">{name === 'build' ? BUILD_TEXT[lang].tab : t[name]}</button>)}</div>;
 
   return (
     <Layout onThemeToggle={onThemeToggle} theme={theme}>
       <main className="kun lab is-pinned molecule">
-        <MoleculeStage failText={t.fail} hint={t.turn} item={item} lone={lone} real={real} />
-        <section className="kun-panel">
+        <MoleculeStage failText={t.fail} hint={t.turn} item={item} lone={lone || mode === 'build'} morph={mode === 'build'} real={real} />
+        {mode === 'build' ? <MoleculeBuilder lang={lang} setModel={setBuilt} t={t} tabs={tabs} /> : <section className="kun-panel">
           <header className="kun-head"><h1>{t.title}</h1>{mode === 'quiz' && <span className="lab-count">{t.score}: <b>{score}</b></span>}</header>
-          <div className="lab-tabs">{['quiz', 'atlas'].map((name) => <button aria-pressed={mode === name} key={name} onClick={() => setMode(name)} type="button">{t[name]}</button>)}</div>
+          {tabs}
           {mode === 'atlas' ? (
             <>
               <div className="lab-shelf">{MOLECULES.map((entry) => <button aria-pressed={entry === model} className={entry === model ? 'is-now' : ''} key={entry.id} onClick={() => setModel(entry)} type="button"><Formula text={entry.id} /></button>)}</div>
@@ -94,7 +98,7 @@ export default function MoleculePage({ theme, onThemeToggle }) {
               )}
             </>
           )}
-        </section>
+        </section>}
       </main>
     </Layout>
   );

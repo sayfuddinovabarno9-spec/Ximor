@@ -28,7 +28,7 @@ export default function FlaskStage({ run, onReveal, pair, lang }) {
   };
   const fail = () => { setFailed(run.id); reveal(); };
   return (
-    <div className="kun-stage">
+    <div className={`kun-stage is-flask ${run && shown === run.id ? 'is-close' : ''}`}>
       <img alt="" className="is-on" src="/kolba/start.jpg" />
       {run && failed === run.id && <img alt="" className="is-on" src={`/kolba/${run.effect}-end.jpg`} />}
       {run && failed !== run.id && (

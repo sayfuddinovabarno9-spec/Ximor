@@ -24,3 +24,12 @@
   .molecule-name small { font-size: 17px; }
   .molecule-stage text { font-size: 16px; }
 }
+
+.build-goal { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.build-goal span { font-size: 18px; font-weight: 600; color: var(--text); }
+.build-goal strong { font-size: 36px; line-height: 1.1; letter-spacing: -.02em; color: var(--text); }
+.stepper { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 16px; color: var(--muted); }
+.stepper div { flex: none; display: grid; grid-template-columns: 50px 44px 50px; align-items: center; text-align: center; border-radius: 14px; background: var(--surface-soft); }
+.stepper b { font-size: 22px; color: var(--text); font-variant-numeric: tabular-nums; }
+.stepper button { height: 50px; border: 0; border-radius: 14px; background: none; color: var(--primary); font: 500 28px/1 var(--font-sans); cursor: pointer; }
+.stepper button:disabled { opacity: .3; cursor: default; }

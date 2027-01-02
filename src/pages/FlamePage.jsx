@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import HiddenFlame, { HUNT_TEXT } from '../components/HiddenFlame';
 import FlameStage from '../components/FlameStage';
 import Layout from '../components/Layout';
 import Spectrum from '../components/Spectrum';
@@ -126,14 +127,14 @@ export default function FlamePage({ theme, onThemeToggle }) {
   useEffect(() => { document.title = `${t.title} — ChOUZ Team`; }, [t.title]);
   const go = (next) => { setGlass(false); setMode(next); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   const tabs = (
-    <div className="lab-tabs">{['test', 'atlas'].map((item) => <button aria-pressed={mode === item} key={item} onClick={() => mode !== item && go(item)} type="button">{t[item]}</button>)}</div>
+    <div className="lab-tabs is-three">{['test', 'hidden', 'atlas'].map((item) => <button aria-pressed={mode === item} key={item} onClick={() => mode !== item && go(item)} type="button">{item === 'hidden' ? HUNT_TEXT[lang].tab : t[item]}</button>)}</div>
   );
   const shared = { lang, t, tabs, glass, setGlass, setStage: setSample, seen: Boolean(sample) && seen === sample.key };
   return (
     <Layout onThemeToggle={onThemeToggle} theme={theme}>
       <main className="kun lab is-pinned flame">
         <FlameStage glass={glass} onReveal={() => setSeen(sample?.key)} sample={sample} />
-        {mode === 'test' ? <Test {...shared} onStudy={() => go('atlas')} /> : <Atlas {...shared} />}
+        {mode === 'test' ? <Test {...shared} onStudy={() => go('atlas')} /> : mode === 'hidden' ? <HiddenFlame {...shared} sampleOf={sampleOf} /> : <Atlas {...shared} />}
       </main>
     </Layout>
   );

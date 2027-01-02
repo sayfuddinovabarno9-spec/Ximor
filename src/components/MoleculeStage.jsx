@@ -31,12 +31,13 @@ function compile(canvas) {
 }
 
 // real: false shows the flat drawing; switching to true lets the molecule spring into its true shape.
-export default function MoleculeStage({ item, real, lone, hint, failText }) {
+// morph: atoms and lone pairs push each other to new places instead of starting the picture again.
+export default function MoleculeStage({ item, real, lone, hint, failText, morph }) {
   const canvas = useRef(null);
   const overlay = useRef(null);
   const wanted = useRef({});
   const [failed, setFailed] = useState(false);
-  useEffect(() => { wanted.current = { item, real, lone }; }, [item, real, lone]);
+  useEffect(() => { wanted.current = { item, real, lone, morph }; }, [item, real, lone, morph]);
 
   useEffect(() => {
     const element = canvas.current;
@@ -45,6 +46,25 @@ export default function MoleculeStage({ item, real, lone, hint, failText }) {
     const { gl, at } = tools;
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let frame; let last = 0; let current = null; let real01 = 0; let started = 0; let lobe = 0; let quality = 1; let span = 0; let frames = 0; let seconds = 0; let tries = 0;
+    let live = null; // { ends, lone }: [{ at, speed, size }] while morphing
+    const settle = (old, goals) => {
+      const free = [...old];
+      return goals.map((goal) => {
+        const to = unit(goal);
+        if (!free.length) { const at = unit(to.map((v, i) => v + [0.31, -0.23, 0.27][i])); return { to, at, speed: [0, 0, 0], size: 0 }; }
+        let best = 0; free.forEach((part, i) => { if (dot(part.at, to) > dot(free[best].at, to)) best = i; });
+        return { ...free.splice(best, 1)[0], to };
+      });
+    };
+    const push = (part, passed) => {
+      if (calm) { part.at = part.to; part.size = 1; return; }
+      for (let i = 0; i < 4; i += 1) {
+        const dt = passed / 4;
+        part.speed = part.speed.map((v, k) => (v + (part.to[k] - part.at[k] + (dot(part.at, part.to) < -0.97 ? [0.12, 0.05, 0.16][k] : 0)) * 70 * dt) * Math.exp(-7 * dt));
+        part.at = unit(part.at.map((v, k) => v + part.speed[k] * dt));
+      }
+      part.size += (1 - part.size) * Math.min(1, passed * 7);
+    };
     let turn = 0; let tilt = 0.16; let spin = 0; let drag = null; let visible = true; let isReal = false;
 
     const grab = (event) => { drag = { x: event.clientX, y: event.clientY }; spin = 0; element.setPointerCapture(event.pointerId); };
@@ -74,6 +94,12 @@ export default function MoleculeStage({ item, real, lone, hint, failText }) {
       }
       const want = wanted.current;
       if (!want.item) return;
+      if (want.morph && want.item !== current) {
+        if (!live) { turn = -0.55; tilt = 0.22; live = { ends: [], lone: [] }; }
+        live = { ends: settle(live.ends, want.item.at), lone: settle(live.lone, want.item.lone) };
+        current = want.item; isReal = true; real01 = 1;
+      } else if (!want.morph) live = null;
+      if (live) [...live.ends, ...live.lone].forEach((part) => push(part, passed));
       if (want.item !== current) { current = want.item; isReal = want.real; real01 = isReal ? 1 : 0; turn = isReal ? -0.55 : 0; tilt = isReal ? 0.22 : 0.05; spin = 0; lobe = 0; }
       if (want.real && !isReal) { isReal = true; started = now; }
       if (!want.real && isReal) { isReal = false; real01 = 0; }
@@ -89,20 +115,20 @@ export default function MoleculeStage({ item, real, lone, hint, failText }) {
       if (element.width !== width || element.height !== height) { element.width = width; element.height = height; gl.viewport(0, 0, width, height); }
 
       const reach = current.length || 1.62; const flat = onPaper(current);
-      const ends = current.at.map((to, i) => { const way = unit(mixed(flat[i], to, bend)); return scaled(way, reach); });
+      const ends = live ? live.ends.map((part) => scaled(part.at, reach * (0.35 + 0.65 * part.size))) : current.at.map((to, i) => { const way = unit(mixed(flat[i], to, bend)); return scaled(way, reach); });
       const centre = [Math.sin(turn) * Math.cos(tilt), Math.sin(tilt), Math.cos(turn) * Math.cos(tilt)];
       const eye = scaled(centre, AWAY); eye[1] += 0.25;
       const back = unit([eye[0], eye[1] + 0.12, eye[2]]); const right = unit(cross([0, 1, 0], back)); const up = cross(back, right);
       const fit = ZOOM * Math.min(1, (width / height) * 1.12);
 
       const balls = new Float32Array(28); const paint = new Float32Array(21);
-      [[0, 0, 0], ...ends].forEach((place, i) => { const [size, colour] = ATOMS[i ? current.ends[i - 1] : current.centre]; balls.set([...place, size], i * 4); paint.set(colour, i * 3); });
+      [[0, 0, 0], ...ends].forEach((place, i) => { const [size, colour] = ATOMS[i ? current.ends[i - 1] : current.centre]; balls.set([...place, live && i ? size * live.ends[i - 1].size : size], i * 4); paint.set(colour, i * 3); });
       const from = new Float32Array(36); const to = new Float32Array(36); let n = 0;
       ends.forEach((place) => {
         const count = current.order || 1; const side = unit(cross(unit(place), Math.abs(place[2]) < reach * 0.9 ? [0, 0, 1] : [0, 1, 0]));
         for (let k = 0; k < count; k += 1) { const shift = scaled(side, count > 1 ? (k - 0.5) * 0.34 : 0); from.set(shift, n * 3); to.set(place.map((v, j) => v + shift[j]), n * 3); n += 1; }
       });
-      const lobes = new Float32Array(9); current.lone.forEach((way, i) => lobes.set(scaled(unit(way), Math.max(0.06, lobe)), i * 3));
+      const lobes = new Float32Array(9); current.lone.forEach((way, i) => lobes.set(live ? scaled(live.lone[i].at, Math.max(0.06, live.lone[i].size)) : scaled(unit(way), Math.max(0.06, lobe)), i * 3));
       gl.uniform2f(at('size'), width, height); gl.uniform1f(at('aa'), quality > 0.5 ? 2 : 1); gl.uniform1f(at('lobes'), current.lone.length ? lobe : 0);
       gl.uniform3fv(at('eye'), eye); gl.uniformMatrix3fv(at('look'), false, [...right, ...up, ...back]); gl.uniform1f(at('zoom'), fit);
       gl.uniform4fv(at('ball[0]'), balls); gl.uniform3fv(at('paint[0]'), paint); gl.uniform3fv(at('stickA[0]'), from); gl.uniform3fv(at('stickB[0]'), to); gl.uniform3fv(at('lone[0]'), lobes);
@@ -110,7 +136,7 @@ export default function MoleculeStage({ item, real, lone, hint, failText }) {
 
       // Angle marks are drawn over the picture with the same camera.
       const spot = (place) => { const q = place.map((v, i) => v - eye[i]); const deep = -dot(q, back); return [box.width / 2 + ((dot(q, right) / deep) * fit * box.height) / 2, box.height / 2 - ((dot(q, up) / deep) * fit * box.height) / 2]; };
-      const shownMarks = isReal && real01 === 1;
+      const shownMarks = isReal && real01 === 1 && !(live && live.ends.some((part) => dot(part.at, part.to) < 0.9995));
       [...overlay.current.children].forEach((mark, index) => {
         const angle = current.angles[index];
         mark.style.opacity = angle && shownMarks ? 1 : 0;
