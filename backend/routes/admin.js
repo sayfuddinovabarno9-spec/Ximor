@@ -1,7 +1,7 @@
 const express = require('express');
 const db      = require('../db');
 const { requireModerator } = require('../middleware/requireModerator');
-const { broadcast } = require('./forum');
+const { broadcast } = require('../liveEvents');
 
 const router = express.Router();
 router.use(requireModerator);
@@ -173,7 +173,7 @@ router.patch('/topics/:id', async (req, res) => {
 
   if (!Object.keys(fields).length) return res.status(400).json({ error: 'Oʻzgartirish topilmadi' });
   await db.adminUpdateTopic(id, fields);
-  if ('solved' in fields) broadcast('topicModeration', { topicId: id, solved: fields.solved });
+  if ('solved' in fields) await broadcast('topicModeration', { topicId: id, solved: fields.solved });
   res.json({ ok: true });
 });
 
@@ -182,7 +182,7 @@ router.delete('/topics/:id', async (req, res) => {
   const id = parseInt(req.params.id);
   if (isNaN(id)) return res.status(400).json({ error: 'Invalid id' });
   await db.adminDeleteTopic(id);
-  broadcast('topicDeleted', { topicId: id });
+  await broadcast('topicDeleted', { topicId: id });
   res.json({ ok: true });
 });
 
@@ -193,7 +193,7 @@ router.delete('/answers/:id', async (req, res) => {
   if (isNaN(id)) return res.status(400).json({ error: 'Invalid id' });
   const deleted = await db.adminDeleteAnswer(id);
   if (!deleted) return res.status(404).json({ error: 'Javob topilmadi' });
-  broadcast('answerDeleted', {
+  await broadcast('answerDeleted', {
     topicId: deleted.topic_id,
     answerId: id,
     answers: deleted.answers,
@@ -226,7 +226,7 @@ router.patch('/answers/:id/moderation', async (req, res) => {
   const answer = await db.moderateAnswer(id, fields, req.user.id);
   if (!answer) return res.status(404).json({ error: 'Javob topilmadi' });
 
-  broadcast('answerModeration', {
+  await broadcast('answerModeration', {
     topicId: answer.topic_id,
     answerId: id,
     accepted: answer.accepted,
@@ -243,6 +243,7 @@ router.post('/announce', async (req, res) => {
   const { message } = req.body || {};
   if (!message?.trim()) return res.status(400).json({ error: 'Xabar matni kerak' });
   const count = await db.broadcastAnnouncement(message.trim().slice(0, 500));
+  await broadcast('notification', {});
   res.json({ ok: true, sent: count });
 });
 

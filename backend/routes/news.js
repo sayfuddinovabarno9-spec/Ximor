@@ -1,8 +1,8 @@
 const express = require('express');
 const router = express.Router();
 const { getJournalFeed } = require('../journals');
+const { readFeeds, saveFeed } = require('../feedCache');
 
-let cache = { data: null, at: 0 };
 const CACHE_TTL = 30 * 60 * 1000;
 
 const STOP = new Set([
@@ -84,21 +84,21 @@ async function fetchNews() {
 }
 
 router.get('/', async (_req, res) => {
+  const cached = (await readFeeds(['sciencedaily'])).get('sciencedaily');
+  if (cached?.data && cached.nextAt > Date.now()) return res.json(cached.data);
   try {
-    if (cache.data && Date.now() - cache.at < CACHE_TTL) {
-      return res.json(cache.data);
-    }
     const articles = await fetchNews();
-    cache = { data: articles, at: Date.now() };
+    await saveFeed('sciencedaily', articles, CACHE_TTL);
     res.json(articles);
   } catch (err) {
-    if (cache.data) return res.json(cache.data);
-    res.status(502).json({ error: 'Yangiliklar yuklanmadi', details: err.message });
+    console.warn('[news]', err.message);
+    if (cached?.data) return res.json(cached.data);
+    res.status(502).json({ error: 'Yangiliklar yuklanmadi' });
   }
 });
 
-router.get('/journals', (_req, res) => {
-  res.json(getJournalFeed());
+router.get('/journals', async (_req, res) => {
+  res.json(await getJournalFeed());
 });
 
 module.exports = router;

@@ -28,3 +28,9 @@ backend/*.db-wal
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+.vercel
+.env*
+!.env.example
+
+# Copies of the database, with people's data
+/backups

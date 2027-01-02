@@ -8,7 +8,7 @@ import {
   shortMonth, today,
 } from '../utils/eventDates';
 
-const BACKEND = import.meta.env.VITE_API_URL || 'http://localhost:3002';
+const BACKEND = ''; // the API is on the same address as the site
 
 const FILTERS = {
   all: () => true,

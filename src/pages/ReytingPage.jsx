@@ -4,7 +4,7 @@ import Layout from '../components/Layout';
 import { avatarBg } from '../utils/avatarColor';
 import { useLanguage } from '../context/LanguageContext';
 
-const BACKEND = import.meta.env.VITE_API_URL || 'http://localhost:3002';
+const BACKEND = ''; // the API is on the same address as the site
 
 const PERIODS = [
   { id: 'hafta', labelKey: 'ranking.periods.week' },

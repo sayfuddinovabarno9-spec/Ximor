@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { fullRange, localText } from '../utils/eventDates';
 
-const BACKEND = import.meta.env.VITE_API_URL || 'http://localhost:3002';
+const BACKEND = ''; // the API is on the same address as the site
 const TYPES = ['olympiad', 'conference', 'exhibition', 'other'];
 const EMPTY = {
   type: 'olympiad', title: {}, description: {}, location: {}, start_date: '', end_date: '', precision: 'day',

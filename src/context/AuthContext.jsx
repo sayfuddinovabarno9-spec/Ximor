@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { useLanguage } from './LanguageContext';
 
-const API = import.meta.env.VITE_API_URL || 'http://localhost:3002';
+const API = ''; // the API is on the same address as the site
 const STORAGE_KEY = 'ximor_token';
 
 const AuthContext = createContext(null);
@@ -62,13 +62,15 @@ export function AuthProvider({ children }) {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (!stored) return;
     fetch(`${API}/api/auth/me`, { headers: { Authorization: `Bearer ${stored}` } })
-      .then(r => r.ok ? r.json() : Promise.reject())
-      .then(u => setUser(normalizeUser(u)))
-      .catch(() => {
+      .then(async r => {
+        if (r.ok) { setUser(normalizeUser(await r.json())); return; }
+        // Only a refused session signs the person out, not a server that is down.
+        if (r.status !== 401 && r.status !== 403) return;
         localStorage.removeItem(STORAGE_KEY);
         setToken(null);
         setUser(null);
-      });
+      })
+      .catch(() => {});
   }, []);
 
   const saveSession = useCallback((newToken, newUser) => {

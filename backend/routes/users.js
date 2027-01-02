@@ -1,6 +1,7 @@
 const express = require('express');
 const db = require('../db');
 const { requireAuth } = require('../middleware/auth');
+const { isDataUrl, storedId } = require('../images');
 
 const router = express.Router();
 
@@ -27,8 +28,8 @@ function cleanUrl(value) {
 function cleanImage(value, maxLength) {
   const raw = String(value || '').trim();
   if (!raw) return '';
-  if (!/^data:image\/(?:jpeg|jpg|png|webp);base64,/i.test(raw)) return '';
-  return raw.length <= maxLength ? raw : '';
+  if (storedId(raw)) return raw; // the picture was not changed
+  return raw.length <= maxLength && isDataUrl(raw) ? raw : '';
 }
 
 // PATCH /api/users/me/profile — update the logged-in user's public profile

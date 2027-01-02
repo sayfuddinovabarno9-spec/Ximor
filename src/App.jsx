@@ -32,7 +32,7 @@ import { mergeAnswerIntoList } from "./utils/forumAnswers";
 import { prepareForumImages } from "./utils/forumImage";
 import { clearDraft, loadDraft, saveDraft } from "./utils/drafts";
 
-const BACKEND = import.meta.env.VITE_API_URL || 'http://localhost:3002';
+const BACKEND = ''; // the API is on the same address as the site
 
 const CATEGORIES = [
   { id: "all",       labelKey: "forum.all",        short: "∑",  color: "#36584d", count: 0 },
@@ -1198,7 +1198,7 @@ function Forum({ theme, onThemeToggle }) {
       setTopics(INITIAL_TOPICS.map(withTopicCreatedAt));
       setUsingDemoTopics(true);
       setTopicsLoaded(true);
-    }, 2200);
+    }, 12_000); // the database may need a moment to wake up
     return () => window.clearTimeout(timer);
   }, [topicsLoaded]);
 

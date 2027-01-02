@@ -3,7 +3,7 @@ import JournalFeed from '../components/JournalFeed';
 import Layout from '../components/Layout';
 import { useLanguage } from '../context/LanguageContext';
 
-const BACKEND = import.meta.env.VITE_API_URL || 'http://localhost:3002';
+const BACKEND = ''; // the API is on the same address as the site
 
 const PLACEHOLDER_COLORS = [
   '#36584d',

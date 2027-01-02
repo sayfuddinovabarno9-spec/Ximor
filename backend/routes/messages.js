@@ -1,7 +1,8 @@
 const express = require('express');
 const db = require('../db');
 const { requireAuth } = require('../middleware/auth');
-const { broadcast } = require('./forum');
+const { cleanImages } = require('../images');
+const { broadcast } = require('../liveEvents');
 
 const router = express.Router();
 
@@ -12,36 +13,9 @@ function cleanMessage(value) {
     .slice(0, 4000);
 }
 
-function sanitize(str) {
-  if (typeof str !== 'string') return str;
-  return str
-    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
-    .replace(/<\/?(iframe|object|embed|frame|frameset|base|form)[^>]*>/gi, '')
-    .replace(/\s+on\w+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]*)/gi, '')
-    .replace(/(href|src|action)\s*=\s*"javascript:[^"]*"/gi, '$1="#"')
-    .replace(/(href|src|action)\s*=\s*'javascript:[^']*'/gi, "$1='#'")
-    .trim();
-}
-
-function sanitizeImages(imagesInput, defaultName = 'Xabar rasmi') {
-  let imageBytes = 0;
-  return Array.isArray(imagesInput)
-    ? imagesInput
-        .slice(0, 4)
-        .map((image) => {
-          const src = typeof image?.src === 'string' ? image.src : '';
-          const valid = /^data:image\/(?:jpeg|jpg|png|webp);base64,/i.test(src);
-          if (!valid || src.length > 2_000_000 || imageBytes + src.length > 6_000_000) return null;
-          imageBytes += src.length;
-          return {
-            id: sanitize(String(image.id || '').slice(0, 180)),
-            name: sanitize(String(image.name || defaultName).slice(0, 180)),
-            size: Math.max(0, Number(image.size) || 0),
-            src,
-          };
-        })
-        .filter(Boolean)
-    : [];
+// Only the two people in the chat are told that it changed.
+async function announce(conversationId) {
+  await broadcast('messages', { conversationId }, await db.getConversationMembers(conversationId));
 }
 
 router.use(requireAuth);
@@ -90,7 +64,7 @@ router.get('/conversations/:id/messages', async (req, res, next) => {
     });
     if (!messages) return res.status(404).json({ error: 'Suhbat topilmadi' });
     const newlyRead = await db.markConversationRead(conversationId, req.user.id);
-    if (newlyRead > 0) broadcast('messages', { conversationId });
+    if (newlyRead > 0) await announce(conversationId);
     const conversation = await db.getConversationForUser(conversationId, req.user.id);
     res.json({ messages, conversation });
   } catch (err) {
@@ -102,7 +76,7 @@ router.get('/conversations/:id/messages', async (req, res, next) => {
 router.post('/conversations/:id/messages', async (req, res, next) => {
   try {
     const body = cleanMessage(req.body?.body);
-    const images = sanitizeImages(req.body?.images);
+    const images = cleanImages(req.body?.images, 'Xabar rasmi');
     if (!body && images.length === 0) return res.status(400).json({ error: 'Xabar matni yoki rasm kerak' });
 
     const conversationId = Number(req.params.id);
@@ -113,7 +87,7 @@ router.post('/conversations/:id/messages', async (req, res, next) => {
 
     const conversation = await db.getConversationForUser(conversationId, req.user.id);
     // New messages are counted on the Messages tab only; the bell is for the forum.
-    broadcast('messages', { conversationId });
+    await announce(conversationId);
 
     res.json({ ok: true, message, conversation });
   } catch (err) {
@@ -125,7 +99,7 @@ router.post('/conversations/:id/messages', async (req, res, next) => {
 router.post('/conversations/:id/read', async (req, res, next) => {
   try {
     const newlyRead = await db.markConversationRead(Number(req.params.id), req.user.id);
-    if (newlyRead > 0) broadcast('messages', { conversationId: Number(req.params.id) });
+    if (newlyRead > 0) await announce(Number(req.params.id));
     res.json({ ok: true });
   } catch (err) {
     next(err);

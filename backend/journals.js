@@ -1,5 +1,8 @@
 // Latest papers from chemistry journals, read from Crossref (the public registry
 // publishers deposit their article records in).
+const { inBackground } = require('./background');
+const { readFeeds, saveFeed, withFeedLock } = require('./feedCache');
+
 const JOURNALS = [
   { id: 'jacs',      short: 'JACS',               name: 'Journal of the American Chemical Society', issn: '1520-5126', url: 'https://pubs.acs.org/toc/jacsat/0/0' },
   { id: 'angew',     short: 'Angew. Chem.',       name: 'Angewandte Chemie Int. Ed.',      issn: '1521-3773', url: 'https://onlinelibrary.wiley.com/journal/15213773' },
@@ -94,37 +97,29 @@ async function fetchJournal(journal, attempt = 0) {
   return (data.message?.items || []).map((item) => toArticle(item, journal)).filter(Boolean).slice(0, PER_JOURNAL);
 }
 
-const store = new Map(); // journal id -> { articles, nextAt }
-let running = null;
-
 // One journal at a time: Crossref refuses parallel requests from the same address.
-async function refresh() {
-  for (const journal of JOURNALS) {
-    const entry = store.get(journal.id);
-    if (entry && Date.now() < entry.nextAt) continue;
+async function refresh(stale) {
+  for (const journal of stale) {
     try {
-      store.set(journal.id, { articles: await fetchJournal(journal), nextAt: Date.now() + REFRESH_MS });
+      await saveFeed(`journal:${journal.id}`, await fetchJournal(journal), REFRESH_MS);
     } catch (err) {
       console.warn(`[journals] ${journal.id}: ${err.message}`);
-      store.set(journal.id, { articles: entry?.articles || [], nextAt: Date.now() + RETRY_MS });
+      await saveFeed(`journal:${journal.id}`, null, RETRY_MS); // keeps the old list
     }
     await wait(300);
   }
 }
 
-function ensureFresh() {
-  const stale = JOURNALS.some((j) => !store.has(j.id) || Date.now() >= store.get(j.id).nextAt);
-  if (stale && !running) running = refresh().finally(() => { running = null; });
-}
-
-function getJournalFeed() {
-  ensureFresh();
+async function getJournalFeed() {
+  const feeds = await readFeeds(JOURNALS.map((j) => `journal:${j.id}`));
+  const stale = JOURNALS.filter((j) => !(feeds.get(`journal:${j.id}`)?.nextAt > Date.now()));
+  if (stale.length) inBackground(withFeedLock('journals', () => refresh(stale)), 'journals');
   return {
-    // Still collecting after a restart: the site asks again shortly.
-    loading: JOURNALS.some((j) => !store.has(j.id)),
+    // Still collecting for the first time: the site asks again shortly.
+    loading: JOURNALS.some((j) => !feeds.has(`journal:${j.id}`)),
     journals: JOURNALS.map(({ id, short, name, url }) => ({ id, short, name, url })),
-    articles: [...store.values()]
-      .flatMap((entry) => entry.articles)
+    articles: JOURNALS
+      .flatMap((j) => feeds.get(`journal:${j.id}`)?.data || [])
       .sort((a, b) => new Date(b.date) - new Date(a.date)),
   };
 }

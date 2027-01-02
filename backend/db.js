@@ -1,7 +1,9 @@
 const { Pool } = require('pg');
+const { attachDatabasePool } = require('@vercel/functions');
 const bcrypt    = require('bcryptjs');
 const { cleanEvent } = require('./events');
 const STARTER_EVENTS = require('./starterEvents');
+const { storeImage, storeImages, deleteImages } = require('./images');
 
 // ── Connection pool ──────────────────────────────────────────────────────────
 const isLocal = !process.env.DATABASE_URL ||
@@ -10,8 +12,14 @@ const isLocal = !process.env.DATABASE_URL ||
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL || 'postgresql://localhost/ximor',
-  ssl: isLocal ? false : { rejectUnauthorized: false },
+  // Neon has a proper certificate, so it is checked.
+  ssl: isLocal ? false : { rejectUnauthorized: /\.neon\.tech/.test(process.env.DATABASE_URL) },
+  max: 5,
+  idleTimeoutMillis: 5000,
 });
+// Without a listener, Neon closing an idle connection would crash the process.
+pool.on('error', (err) => console.error('Database connection closed:', err.message));
+attachDatabasePool(pool); // closes idle connections before Vercel pauses the function
 
 const USER_ROLES = ['Shogird', 'Ishtirokchi', "O'rta daraja", 'Mutaxassis'];
 const LEGACY_SUBJECT_ROLES = new Set([
@@ -275,6 +283,34 @@ async function initSchema() {
       updated_at     TIMESTAMPTZ DEFAULT NOW(),
       PRIMARY KEY (role, permission_key)
     );
+
+    CREATE TABLE IF NOT EXISTS image_files (
+      id         TEXT PRIMARY KEY,
+      mime       TEXT  NOT NULL,
+      data       BYTEA NOT NULL,
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS live_events (
+      id         BIGSERIAL PRIMARY KEY,
+      type       TEXT NOT NULL,
+      data       TEXT NOT NULL,
+      user_ids   INTEGER[],
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS rate_limits (
+      key      TEXT PRIMARY KEY,
+      hits     INTEGER     NOT NULL,
+      reset_at TIMESTAMPTZ NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS feed_cache (
+      key         TEXT PRIMARY KEY,
+      data        TEXT,
+      next_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      locked_until TIMESTAMPTZ
+    );
   `);
 
   await initEvents();
@@ -361,6 +397,10 @@ const deleteEvent = (id) => q1('DELETE FROM events WHERE id = $1 RETURNING id', 
 function safeJson(str, fallback) {
   try { return typeof str === 'string' ? JSON.parse(str) : (str ?? fallback); }
   catch { return fallback; }
+}
+
+function imageSources(rows) {
+  return rows.flatMap((row) => safeJson(row?.images, [])).map((image) => image?.src);
 }
 
 function hydrateTopic(row) {
@@ -460,6 +500,7 @@ async function getTopicWithAnswers(id) {
 }
 
 async function saveTopic(topic) {
+  const images = await storeImages(pool, topic.images);
   const row = await q1(`
     INSERT INTO topics
       (category, title, summary, formula, tags, images, author, initials, role,
@@ -472,7 +513,7 @@ async function saveTopic(topic) {
     topic.summary      ?? '',
     topic.formula      ?? '',
     JSON.stringify(topic.tags         ?? []),
-    JSON.stringify(topic.images       ?? []),
+    JSON.stringify(images),
     topic.author       ?? 'Anonim',
     topic.initials     ?? 'AN',
     topic.role         ?? 'Ishtirokchi',
@@ -492,6 +533,8 @@ async function saveTopic(topic) {
 }
 
 async function updateTopic(topicId, topic) {
+  const before = await q1('SELECT images FROM topics WHERE id = $1', [topicId]);
+  const images = await storeImages(pool, topic.images);
   const row = await q1(`
     UPDATE topics
     SET category = $2,
@@ -510,9 +553,11 @@ async function updateTopic(topicId, topic) {
     topic.summary ?? '',
     topic.formula ?? null,
     JSON.stringify(topic.tags ?? []),
-    JSON.stringify(topic.images ?? []),
+    JSON.stringify(images),
     topic.difficulty ?? null,
   ]);
+  const kept = new Set(images.map((image) => image.src));
+  await deleteImages(pool, imageSources([before]).filter((src) => !kept.has(src)));
   return hydrateTopic(row);
 }
 
@@ -618,12 +663,13 @@ async function acceptAnswer(topicId, answerId) {
 
 // ── Answers ───────────────────────────────────────────────────────────────────
 async function saveAnswer(topicId, answer) {
+  const images = await storeImages(pool, answer.images);
   const row = await q1(`
     INSERT INTO answers (topic_id, user_id, author, initials, role, score, text, images, avatar_url)
     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
     RETURNING *
   `, [topicId, answer.user_id ?? null, answer.author ?? 'Anonim', answer.initials ?? 'AN',
-      answer.role ?? 'Ishtirokchi', answer.score ?? 0, answer.text ?? '', JSON.stringify(answer.images ?? []),
+      answer.role ?? 'Ishtirokchi', answer.score ?? 0, answer.text ?? '', JSON.stringify(images),
       answer.avatar_url ?? '']);
   if (!row) return null;
   await pool.query(
@@ -639,6 +685,7 @@ async function saveAnswerReply(topicId, answerId, reply) {
     [answerId, topicId]
   );
   if (!answer) return null;
+  const images = await storeImages(pool, reply.images);
 
   const row = await q1(`
     INSERT INTO answer_replies (topic_id, answer_id, user_id, author, initials, role, text, images, avatar_url)
@@ -652,7 +699,7 @@ async function saveAnswerReply(topicId, answerId, reply) {
     reply.initials ?? 'AN',
     reply.role ?? 'Ishtirokchi',
     reply.text ?? '',
-    JSON.stringify(reply.images ?? []),
+    JSON.stringify(images),
     reply.avatar_url ?? '',
   ]);
 
@@ -883,7 +930,7 @@ async function getUserAnswers(username) {
 
 // The role is not editable here: only staff can change it, from the admin panel.
 async function updateUserProfile(userId, fields) {
-  const current = await q1('SELECT id, name FROM users WHERE id = $1', [userId]);
+  const current = await q1('SELECT id, name, avatar_url, cover_url FROM users WHERE id = $1', [userId]);
   if (!current) return null;
 
   const clean = {
@@ -898,6 +945,12 @@ async function updateUserProfile(userId, fields) {
     cover_url: String(fields.cover_url || '').trim(),
     interests: Array.isArray(fields.interests) ? fields.interests : [],
   };
+
+  // Anything that is neither a new picture nor the current one is ignored.
+  for (const field of ['avatar_url', 'cover_url']) {
+    if (clean[field] && !clean[field].startsWith('data:') && clean[field] !== current[field]) clean[field] = '';
+    clean[field] = await storeImage(pool, clean[field]);
+  }
 
   const initials = clean.name
     .replace(/'/g, '')
@@ -949,6 +1002,10 @@ async function updateUserProfile(userId, fields) {
     'UPDATE answer_replies SET author=$1, initials=$2, role=$3, avatar_url=$4 WHERE user_id=$5',
     [row.name, row.initials, row.role, row.avatar_url || '', userId]
   );
+
+  await deleteImages(pool, ['avatar_url', 'cover_url']
+    .filter((field) => current[field] !== row[field])
+    .map((field) => current[field]));
 
   return { ...row, interests: safeJson(row.interests, []) };
 }
@@ -1177,12 +1234,13 @@ async function sendConversationMessage(conversationId, userId, body, images = []
     [conversationId, userId]
   );
   if (!conversation) return null;
+  const stored = await storeImages(pool, images);
 
   const row = await q1(`
     INSERT INTO chat_messages (conversation_id, sender_id, body, images, reply_to_id)
     VALUES ($1, $2, $3, $4, (SELECT id FROM chat_messages WHERE id = $5 AND conversation_id = $1))
     RETURNING *
-  `, [conversationId, userId, body, JSON.stringify(images), replyToId]);
+  `, [conversationId, userId, body, JSON.stringify(stored), replyToId]);
   await pool.query('UPDATE conversations SET updated_at = NOW() WHERE id = $1', [conversationId]);
 
   const sender = await q1('SELECT username, name, initials, avatar_url, role FROM users WHERE id = $1', [userId]);
@@ -1206,6 +1264,11 @@ async function sendConversationMessage(conversationId, userId, body, images = []
     sender_avatar_url: sender?.avatar_url,
     sender_role: sender?.role,
   }, userId);
+}
+
+async function getConversationMembers(conversationId) {
+  const row = await q1('SELECT user_low_id, user_high_id FROM conversations WHERE id = $1', [conversationId]);
+  return row ? [row.user_low_id, row.user_high_id] : [];
 }
 
 async function markConversationRead(conversationId, userId) {
@@ -1448,7 +1511,13 @@ async function getAdminTopics(limit = 50) {
 }
 
 async function adminDeleteTopic(id) {
+  const rows = await q(`
+    SELECT images FROM topics WHERE id = $1
+    UNION ALL SELECT images FROM answers WHERE topic_id = $1
+    UNION ALL SELECT images FROM answer_replies WHERE topic_id = $1
+  `, [id]);
   await pool.query('DELETE FROM topics WHERE id = $1', [id]);
+  await deleteImages(pool, imageSources(rows));
 }
 
 async function adminDeleteAnswer(id) {
@@ -1465,7 +1534,12 @@ async function adminDeleteAnswer(id) {
       return null;
     }
 
+    const { rows: withImages } = await client.query(
+      'SELECT images FROM answers WHERE id = $1 UNION ALL SELECT images FROM answer_replies WHERE answer_id = $1',
+      [id]
+    );
     await client.query('DELETE FROM answers WHERE id = $1', [id]);
+    await deleteImages(client, imageSources(withImages));
     const solved = await client.query(
       'SELECT EXISTS(SELECT 1 FROM answers WHERE topic_id = $1 AND accepted = TRUE) AS solved',
       [answer.topic_id]
@@ -1548,14 +1622,11 @@ async function moderateAnswer(id, fields, moderatorId) {
 }
 
 async function broadcastAnnouncement(message) {
-  const users = await q('SELECT id FROM users WHERE banned_at IS NULL');
-  for (const u of users) {
-    await pool.query(
-      "INSERT INTO notifications (user_id, type, topic_id, message) VALUES ($1,'announce',NULL,$2)",
-      [u.id, message]
-    );
-  }
-  return users.length;
+  const result = await pool.query(`
+    INSERT INTO notifications (user_id, type, topic_id, message)
+    SELECT id, 'announce', NULL, $1 FROM users WHERE banned_at IS NULL
+  `, [message]);
+  return result.rowCount;
 }
 
 async function getRecentActivity() {
@@ -1780,7 +1851,7 @@ module.exports = {
   getLeaderboard,
   createNotification, getNotifications, markNotificationsRead,
   getChatUsers, getConversationForUser, getOrCreateConversation, getConversationsForUser,
-  getConversationMessages, sendConversationMessage, markConversationRead,
+  getConversationMessages, sendConversationMessage, markConversationRead, getConversationMembers,
   searchTopics,
   getEvents, getEvent, createEvent, updateEvent, deleteEvent,
   // Admin

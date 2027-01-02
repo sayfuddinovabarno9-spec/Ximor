@@ -4,6 +4,8 @@ const bcrypt    = require('bcryptjs');
 const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const db        = require('../db');
 const mailer    = require('../mailer');
+const PostgresStore = require('../rateLimitStore');
+const { inBackground } = require('../background');
 const { checkPassword } = require('../passwordPolicy');
 const { sign, requireAuth } = require('../middleware/auth');
 
@@ -67,18 +69,20 @@ function signUser(user) {
   });
 }
 
-// Railway passes the visitor's address in X-Real-IP; req.ip there is one of its own proxies,
+// Vercel passes the visitor's address in X-Real-IP; req.ip there can be one of its own proxies,
 // which would make unrelated visitors share a limit.
 const visitorKey = req => ipKeyGenerator(String(req.headers['x-real-ip'] || req.ip || ''));
 
 // Room for a whole class signing up from one school network.
 const registerLimiter = rateLimit({
+  store: new PostgresStore('register'),
   windowMs: 60 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false,
   keyGenerator: visitorKey,
   message: { error: "Juda ko'p urinish. 1 soatdan keyin qayta urinib ko'ring.", code: 'too_many' },
 });
 
 const loginLimiter = rateLimit({
+  store: new PostgresStore('login'),
   windowMs: 15 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false,
   keyGenerator: visitorKey,
   skipSuccessfulRequests: true,
@@ -87,6 +91,7 @@ const loginLimiter = rateLimit({
 
 // Keyed by email, so one person's requests never use up another person's limit.
 const forgotLimiter = rateLimit({
+  store: new PostgresStore('forgot'),
   windowMs: 60 * 60 * 1000, max: 5, standardHeaders: true, legacyHeaders: false,
   keyGenerator: req => String(req.body?.email || '').toLowerCase().trim(),
   message: { error: "Juda ko'p urinish. 1 soatdan keyin qayta urinib ko'ring.", code: 'too_many' },
@@ -173,8 +178,8 @@ router.post('/forgot-password', forgotLimiter, async (req, res) => {
     // The token sits in the #fragment, which browsers never send to servers.
     const link = `${origin}/forum#reset=${token}`;
     if (canSend) {
-      mailer.sendPasswordReset({ to: user.email, link, language: req.body?.language })
-        .catch(err => console.error('Password reset email failed:', err.message));
+      // Not awaited: a slower answer would show that the email is registered.
+      inBackground(mailer.sendPasswordReset({ to: user.email, link, language: req.body?.language }), 'Password reset email failed');
     } else {
       // Until email is set up, the site owner can take the link from the server logs.
       console.warn(`RESEND_API_KEY / MAIL_FROM not set. Password reset link for user #${user.id}: ${link}`);

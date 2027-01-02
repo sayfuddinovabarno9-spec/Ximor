@@ -12,8 +12,9 @@ import { useLanguage } from '../context/LanguageContext';
 import { avatarBg } from '../utils/avatarColor';
 import { formatQuestionCreatedAt } from '../utils/dateTime';
 import { prepareForumImages } from '../utils/forumImage';
+import { isPageInUse } from '../utils/liveUpdates';
 
-const BACKEND = import.meta.env.VITE_API_URL || 'http://localhost:3002';
+const BACKEND = ''; // the API is on the same address as the site
 
 function Icon({ name, size = 18 }) {
   const paths = {
@@ -329,7 +330,7 @@ export default function MessagesPage({ theme, onThemeToggle }) {
       loadConversations().catch(() => {});
     };
     const onVisible = () => { if (!document.hidden) refresh(); };
-    const timer = window.setInterval(refresh, 4500);
+    const timer = window.setInterval(() => { if (isPageInUse()) loadConversations().catch(() => {}); }, 60_000); // who is online
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('ximor:messages-changed', refresh);
     return () => {

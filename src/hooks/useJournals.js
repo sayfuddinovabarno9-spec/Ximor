@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-const BACKEND = import.meta.env.VITE_API_URL || 'http://localhost:3002';
+const BACKEND = ''; // the API is on the same address as the site
 const EMPTY = { status: 'loading', journals: [], articles: [] };
 
 export function useJournals() {
@@ -16,7 +16,7 @@ export function useJournals() {
         .then((data) => {
           if (!active) return;
           setFeed({ status: data.loading ? 'loading' : 'ready', journals: data.journals, articles: data.articles });
-          // Right after a server restart the list fills up over about a minute.
+          // The very first time, the list fills up over about a minute.
           if (data.loading && tries < 15) { tries += 1; timer = setTimeout(load, 8000); }
         })
         .catch(() => { if (active) setFeed((current) => ({ ...current, status: 'error' })); });

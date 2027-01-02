@@ -6,7 +6,7 @@ import { useLanguage } from "../context/LanguageContext";
 import JournalFeed from "../components/JournalFeed";
 import PreviewText from "../components/PreviewText";
 
-const BACKEND = import.meta.env.VITE_API_URL || "http://localhost:3002";
+const BACKEND = ''; // the API is on the same address as the site
 
 const CATEGORY_COLORS = { all: "#5571d9", organik: "#4fae4e", anorganik: "#2a9d94", fizikaviy: "#a45ee5", analitik: "#ee8a2b", dtm: "#e5535b" };
 const CATEGORY_SHORT = { all: "Σ", organik: "Or", anorganik: "An", fizikaviy: "Fk", analitik: "Al", dtm: "Ol" };

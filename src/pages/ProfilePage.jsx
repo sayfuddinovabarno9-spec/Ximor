@@ -7,7 +7,7 @@ import { avatarBg } from '../utils/avatarColor';
 import { useLanguage } from '../context/LanguageContext';
 import { formatQuestionCreatedAt } from '../utils/dateTime';
 
-const BACKEND = import.meta.env.VITE_API_URL || 'http://localhost:3002';
+const BACKEND = ''; // the API is on the same address as the site
 
 function scoreTier(score, t) {
   if (score >= 15000) return { label: t('profile.tiers.diamond'), color: '#36584d' };

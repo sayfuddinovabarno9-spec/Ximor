@@ -1,9 +1,10 @@
 const express = require('express');
 const db = require('../db');
-const { requireAuth } = require('../middleware/auth');
+const { requireAuth, optionalAuth } = require('../middleware/auth');
+const { cleanImages } = require('../images');
+const { broadcast, changesAfter } = require('../liveEvents');
 
 const router = express.Router();
-const clients = new Set();
 const TOPIC_CATEGORIES = new Set(['all', 'organik', 'anorganik', 'fizikaviy', 'analitik', 'dtm']);
 
 // ── Input sanitization ────────────────────────────────────────────────────────
@@ -18,28 +19,7 @@ function sanitize(str) {
     .trim();
 }
 
-function sanitizeImages(imagesInput, defaultName = 'Rasm') {
-  let imageBytes = 0;
-  return Array.isArray(imagesInput)
-    ? imagesInput
-        .slice(0, 4)
-        .map((image) => {
-          const src = typeof image?.src === 'string' ? image.src : '';
-          const valid = /^data:image\/(?:jpeg|jpg|png|webp);base64,/i.test(src);
-          if (!valid || src.length > 2_000_000 || imageBytes + src.length > 6_000_000) return null;
-          imageBytes += src.length;
-          return {
-            id: sanitize(String(image.id || '').slice(0, 180)),
-            name: sanitize(String(image.name || defaultName).slice(0, 180)),
-            size: Math.max(0, Number(image.size) || 0),
-            src,
-          };
-        })
-        .filter(Boolean)
-    : [];
-}
-
-function sanitizeTopic(body) {
+function sanitizeTopic(body, currentImages = []) {
   return {
     ...body,
     category: sanitize(String(body.category || 'all').slice(0, 50)),
@@ -47,7 +27,7 @@ function sanitizeTopic(body) {
     summary: body.summary ? sanitize(String(body.summary).slice(0, 20_000)) : '',
     formula: body.formula ? sanitize(String(body.formula).slice(0, 1000)) : '',
     difficulty: body.difficulty ? sanitize(String(body.difficulty).slice(0, 80)) : undefined,
-    images: sanitizeImages(body.images, 'Savol rasmi'),
+    images: cleanImages(body.images, 'Savol rasmi', currentImages),
     tags:    Array.isArray(body.tags)
                ? body.tags.slice(0, 10).map(t => sanitize(String(t).slice(0, 50)))
                : [],
@@ -58,47 +38,25 @@ function sanitizeAnswer(body) {
   const raw = body?.text ?? body?.content ?? '';
   return {
     text: sanitize(String(raw).slice(0, 20_000)),
-    images: sanitizeImages(body?.images, 'Javob rasmi'),
+    images: cleanImages(body?.images, 'Javob rasmi'),
   };
+}
+
+async function notify(userId, type, topicId, message) {
+  await db.createNotification(userId, type, topicId, message);
+  await broadcast('notification', { topicId }, [userId]);
 }
 
 function normalizeCategory(category) {
   return TOPIC_CATEGORIES.has(category) ? category : 'all';
 }
 
-// ── SSE broadcast ─────────────────────────────────────────────────────────────
-function broadcast(event, data) {
-  const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
-  for (const res of clients) {
-    try { res.write(payload); } catch { clients.delete(res); }
-  }
-}
-
-// ── GET /api/forum/stream ─────────────────────────────────────────────────────
-router.get('/stream', async (req, res) => {
-  res.setHeader('Content-Type',      'text/event-stream');
-  res.setHeader('Cache-Control',     'no-cache');
-  res.setHeader('Connection',        'keep-alive');
-  res.setHeader('X-Accel-Buffering', 'no');
-  res.flushHeaders();
-
-  try {
-    const topics = await db.getAllTopics();
-    res.write(`event: init\ndata: ${JSON.stringify(topics)}\n\n`);
-  } catch (e) {
-    console.error('SSE init error:', e.message);
-    res.write(`event: init\ndata: []\n\n`);
-  }
-
-  clients.add(res);
-  const heartbeat = setInterval(() => {
-    try { res.write(': ping\n\n'); } catch { clearInterval(heartbeat); clients.delete(res); }
-  }, 25_000);
-
-  req.on('close', () => {
-    clearInterval(heartbeat);
-    clients.delete(res);
-  });
+// ── GET /api/forum/changes?after= ─────────────────────────────────────────────
+// Without `after`, returns only the number to start from.
+router.get('/changes', optionalAuth, async (req, res) => {
+  const after = /^\d{1,9}$/.test(req.query.after || '') ? Number(req.query.after) : null;
+  res.setHeader('Cache-Control', 'no-store');
+  res.json(await changesAfter(after, req.user?.id ?? null));
 });
 
 // ── GET /api/forum/topics ─────────────────────────────────────────────────────
@@ -127,8 +85,8 @@ router.post('/topics', requireAuth, async (req, res) => {
     role:     req.user.role,
   });
 
-  broadcast('topic', { ...saved, answersList: [] });
-  res.json({ ok: true, id: saved.id, listeners: clients.size });
+  await broadcast('topic', { ...saved, answersList: [] });
+  res.json({ ok: true, id: saved.id });
 });
 
 // ── PATCH /api/forum/topics/:id ──────────────────────────────────────────────
@@ -143,7 +101,7 @@ router.patch('/topics/:id', requireAuth, async (req, res) => {
     return res.status(403).json({ error: 'Faqat admin savolni tahrirlashi mumkin' });
   }
 
-  const clean = sanitizeTopic(req.body);
+  const clean = sanitizeTopic(req.body, existing.images);
   if (!clean.title) return res.status(400).json({ error: 'title required' });
   if (!clean.summary) return res.status(400).json({ error: 'summary required' });
 
@@ -159,8 +117,8 @@ router.patch('/topics/:id', requireAuth, async (req, res) => {
 
   const updated = await db.getTopicWithAnswers(topicId);
   const { answersList, ...topicUpdate } = updated;
-  broadcast('topicUpdate', topicUpdate);
-  res.json({ ok: true, topic: updated, listeners: clients.size });
+  await broadcast('topicUpdate', topicUpdate);
+  res.json({ ok: true, topic: updated });
 });
 
 // ── POST /api/forum/topics/:id/answers ───────────────────────────────────────
@@ -190,18 +148,17 @@ router.post('/topics/:id/answers', requireAuth, async (req, res) => {
   if (saved) {
     const updated = await db.getTopicWithAnswers(topicId);
     const answer = { ...saved, client_id: clientId };
-    broadcast('answer', { topicId, answer, answers: updated.answers });
+    await broadcast('answer', { topicId, answer, answers: updated.answers });
     // Notify the topic author that their question got a new answer
     if (topic.user_id && topic.user_id !== req.user.id) {
-      await db.createNotification(
+      await notify(
         topic.user_id, 'answer', topicId,
         `"${topic.title.slice(0, 60)}" savolingizga yangi javob keldi`
       );
     }
-    broadcast('notification', { topicId });
   }
 
-  res.json({ ok: true, answer: saved ? { ...saved, client_id: clientId } : null, listeners: clients.size });
+  res.json({ ok: true, answer: saved ? { ...saved, client_id: clientId } : null });
 });
 
 // ── POST /api/forum/topics/:id/answers/:answerId/replies ─────────────────────
@@ -233,17 +190,16 @@ router.post('/topics/:id/answers/:answerId/replies', requireAuth, async (req, re
 
   const clientId = req.body?.id == null ? null : sanitize(String(req.body.id).slice(0, 80));
   const reply = { ...saved.reply, client_id: clientId };
-  broadcast('answerReply', { topicId, answerId, reply });
+  await broadcast('answerReply', { topicId, answerId, reply });
 
   if (saved.answer.user_id && saved.answer.user_id !== req.user.id) {
-    await db.createNotification(
+    await notify(
       saved.answer.user_id, 'reply', topicId,
       `"${topic.title.slice(0, 60)}" mavzusidagi javobingizga reaksiya keldi`
     );
-    broadcast('notification', { topicId });
   }
 
-  res.json({ ok: true, reply, listeners: clients.size });
+  res.json({ ok: true, reply });
 });
 
 // ── PATCH /api/forum/topics/:id/vote ─────────────────────────────────────────
@@ -254,7 +210,7 @@ router.patch('/topics/:id/vote', requireAuth, async (req, res) => {
   if (direction !== 1 && direction !== -1) return res.status(400).json({ error: 'direction must be 1 or -1' });
 
   const { score, voted } = await db.voteTopic(req.user.id, topicId, direction);
-  broadcast('vote', { topicId, score });
+  await broadcast('vote', { topicId, score });
   res.json({ ok: true, score, voted });
 });
 
@@ -272,12 +228,12 @@ router.post('/topics/:id/accept/:answerId', requireAuth, async (req, res) => {
   if (!answer) return res.status(404).json({ error: 'answer not found' });
   if (answer.user_id && !answer.was_accepted) {
     await db.addUserScore(answer.user_id, 50, 'answer_accepted');
-    await db.createNotification(
+    await notify(
       answer.user_id, 'accept', topicId,
       `Tabriklaymiz! Javobingiz qabul qilindi: "${topic.title.slice(0, 60)}" (+50 ball)`
     );
   }
-  broadcast('accept', { topicId, answerId, solved: true, moderation_correctness: 'correct' });
+  await broadcast('accept', { topicId, answerId, solved: true, moderation_correctness: 'correct' });
   res.json({ ok: true });
 });
 
@@ -311,7 +267,7 @@ router.patch('/answers/:id/vote', requireAuth, async (req, res) => {
   const answerId = Number(req.params.id);
   const delta    = Number(req.body?.delta ?? 1);
   const result   = await db.voteAnswer(req.user.id, answerId, delta);
-  broadcast('answerVote', { answerId, score: result.score });
+  await broadcast('answerVote', { answerId, score: result.score });
 
   // Notify the answer author only when the net result is a new upvote
   // (scoreDelta > 0 alone would fire on downvote-removal; voted===1 confirms actual upvote)
@@ -321,7 +277,7 @@ router.patch('/answers/:id/vote', requireAuth, async (req, res) => {
     );
     const ans = rows[0];
     if (ans?.user_id && ans.user_id !== req.user.id) {
-      await db.createNotification(
+      await notify(
         ans.user_id, 'upvote', ans.topic_id,
         'Javobingiz foydali deb baholandi (+1 ovoz)'
       );
@@ -329,11 +285,6 @@ router.patch('/answers/:id/vote', requireAuth, async (req, res) => {
   }
 
   res.json({ ok: true, score: result.score, voted: result.voted });
-});
-
-// ── GET /api/forum/listeners ──────────────────────────────────────────────────
-router.get('/listeners', (req, res) => {
-  res.json({ count: clients.size });
 });
 
 // ── GET /api/forum/my-votes ───────────────────────────────────────────────────
@@ -352,7 +303,6 @@ router.get('/my-answer-votes', requireAuth, async (req, res) => {
 router.get('/stats', async (_req, res) => {
   const experts = await db.getLeaderboard('hammasi');
   res.json({
-    connections: clients.size,   // SSE connection count, not unique users
     topExperts: experts.slice(0, 5).map(u => ({
       id: u.id, username: u.username, name: u.name,
       initials: u.initials, role: u.role, score: u.score,
@@ -361,4 +311,3 @@ router.get('/stats', async (_req, res) => {
 });
 
 module.exports = router;
-module.exports.broadcast = broadcast;

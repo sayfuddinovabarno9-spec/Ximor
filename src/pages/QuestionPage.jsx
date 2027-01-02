@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useForumStream } from '../hooks/useForumStream';
+import { onLiveUpdate } from '../utils/liveUpdates';
 import AnswerEditorTools from '../components/AnswerEditorTools';
 import AuthModal from '../components/AuthModal';
 import AttachmentGallery from '../components/AttachmentGallery';
@@ -19,7 +20,7 @@ import { clearDraft, loadDraft, saveDraft } from '../utils/drafts';
 import PreviewText from '../components/PreviewText';
 import QuoteSelection from '../components/QuoteSelection';
 
-const API = import.meta.env.VITE_API_URL || 'http://localhost:3002';
+const API = ''; // the API is on the same address as the site
 
 const QUESTION_CATEGORIES = [
   { id: 'all', labelKey: 'forum.all' },
@@ -615,6 +616,14 @@ export default function QuestionPage() {
       .then(data => { setTopic({ ...data, answers: getAnswerCount(data) }); setLoading(false); })
       .catch(e  => { setError(String(e)); setLoading(false); });
   }, [id]);
+
+  useEffect(() => onLiveUpdate((type) => {
+    if (type !== 'reload') return;
+    fetch(`${API}/api/forum/topics/${id}`)
+      .then(r => r.ok ? r.json() : null)
+      .then(data => { if (data) setTopic({ ...data, answers: getAnswerCount(data) }); })
+      .catch(() => {});
+  }), [id]);
 
   useEffect(() => {
     if (!topic?.answersList?.length || !location.hash.startsWith('#answer-')) return;

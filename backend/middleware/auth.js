@@ -1,5 +1,8 @@
 const jwt = require('jsonwebtoken');
+const { inBackground } = require('../background');
 
+// The fallback is public in the repository, so it must never sign real sessions.
+if (process.env.VERCEL && !process.env.JWT_SECRET) throw new Error('JWT_SECRET is not set');
 const SECRET = process.env.JWT_SECRET || 'ximor-dev-secret-change-in-prod';
 
 function sign(payload) {
@@ -35,7 +38,7 @@ async function requireAuth(req, res, next) {
     if (!user) return res.status(401).json({ error: 'Login kerak' });
     if (user.banned_at) return res.status(403).json({ error: 'Hisob bloklangan' });
     const db = require('../db');
-    db.markUserSeen(user.id).catch(() => {});
+    inBackground(db.markUserSeen(user.id), 'last seen');
     req.user = {
       id: user.id,
       username: user.username,
@@ -59,7 +62,7 @@ async function optionalAuth(req, res, next) {
     const user = await getAuthUser(req);
     if (user && !user.banned_at) {
       const db = require('../db');
-      db.markUserSeen(user.id).catch(() => {});
+      inBackground(db.markUserSeen(user.id), 'last seen');
     }
     req.user = user && !user.banned_at ? {
       id: user.id,

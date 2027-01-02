@@ -6,8 +6,9 @@ import BrandMark from './BrandMark';
 import LanguageSwitcher from './LanguageSwitcher';
 import { avatarBg } from '../utils/avatarColor';
 import { useLanguage } from '../context/LanguageContext';
+import { onLiveUpdate } from '../utils/liveUpdates';
 
-const BACKEND = import.meta.env.VITE_API_URL || 'http://localhost:3002';
+const BACKEND = ''; // the API is on the same address as the site
 
 function Icon({ name, size = 18 }) {
   const paths = {
@@ -125,24 +126,20 @@ export default function Layout({ children, theme, onThemeToggle, onCompose, quer
     fetchMessageUnread();
   }, [fetchNotifications, fetchMessageUnread]);
 
-  // Re-fetch notifications on SSE notification event
   useEffect(() => {
-    if (!token) return;
-    const es = new EventSource(`${BACKEND}/api/forum/stream`);
-    es.addEventListener('notification', () => {
-      fetchNotifications();
+    if (!token) return undefined;
+    return onLiveUpdate((type) => {
+      if (type === 'notification' || type === 'reload') fetchNotifications();
+      // Sent when a chat message arrives or is read.
+      if (type === 'messages' || type === 'reload') {
+        fetchMessageUnread();
+        window.dispatchEvent(new CustomEvent('ximor:messages-changed'));
+      }
     });
-    // Sent when a chat message arrives or is read.
-    es.addEventListener('messages', () => {
-      fetchMessageUnread();
-      window.dispatchEvent(new CustomEvent('ximor:messages-changed'));
-    });
-    return () => es.close();
   }, [token, fetchNotifications, fetchMessageUnread]);
 
   useEffect(() => {
     if (!token) return undefined;
-    const timer = window.setInterval(fetchMessageUnread, 5000);
     const handleUnreadEvent = event => {
       const count = Number(event.detail?.count);
       if (Number.isFinite(count)) setMessageUnreadCount(count);
@@ -150,7 +147,6 @@ export default function Layout({ children, theme, onThemeToggle, onCompose, quer
     };
     window.addEventListener('ximor:messages-unread', handleUnreadEvent);
     return () => {
-      window.clearInterval(timer);
       window.removeEventListener('ximor:messages-unread', handleUnreadEvent);
     };
   }, [fetchMessageUnread, token]);
