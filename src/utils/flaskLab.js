@@ -1,5 +1,6 @@
 // "What is in the flask?": 12 dilute solutions poured together in equal portions.
-// PAIRS lists every pair that visibly reacts; any other pair shows no change.
+// PAIRS lists every pair that reacts; any other pair shows no change.
+// HCl + NaOH does react, but nothing can be seen.
 export const SOLUTIONS = [
   { id: 'HCl', name: { uz: 'xlorid kislota', ru: 'соляная кислота', en: 'hydrochloric acid' } },
   { id: 'NaOH', name: { uz: 'natriy gidroksid', ru: 'гидроксид натрия', en: 'sodium hydroxide' } },
@@ -18,6 +19,7 @@ export const SOLUTIONS = [
 export const HIDDEN = SOLUTIONS.filter((item) => !item.coloured).map((item) => item.id);
 
 const PAIRS = {
+  'HCl+NaOH': ['clear', 'NaOH + HCl = NaCl + H2O'],
   'HCl+Na2CO3': ['gas', 'Na2CO3 + 2HCl = 2NaCl + H2O + CO2↑'],
   'HCl+AgNO3': ['white', 'AgNO3 + HCl = AgCl↓ + HNO3'],
   'NaOH+AlCl3': ['white', 'AlCl3 + 3NaOH = Al(OH)3↓ + 3NaCl'],
@@ -44,7 +46,7 @@ const PAIRS = {
 };
 
 export const EFFECTS = {
-  clear: { uz: "o'zgarish yo'q", ru: 'без изменений', en: 'no change' },
+  clear: { uz: "ko'rinadigan o'zgarish yo'q", ru: 'видимых изменений нет', en: 'no visible change' },
   bluetint: { uz: "o'zgarish yo'q, faqat havorang tus", ru: 'реакции нет, только голубой оттенок', en: 'no reaction, only a blue tint' },
   yellowtint: { uz: "o'zgarish yo'q, faqat sariq tus", ru: 'реакции нет, только жёлтый оттенок', en: 'no reaction, only a yellow tint' },
   gas: { uz: 'gaz pufakchalari', ru: 'пузырьки газа', en: 'gas bubbles' },

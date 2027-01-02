@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import FlaskStage, { Formula, newRun } from '../components/FlaskStage';
 import Layout from '../components/Layout';
 import { useLanguage } from '../context/LanguageContext';
 import { EFFECTS, HIDDEN, LAB_TEXT, SOLUTIONS, SWATCH, fits, mix } from '../utils/flaskLab';
@@ -7,8 +8,6 @@ import '../flask-lab.css';
 
 const BEST = 'kolba_best';
 const LAST = 'kolba_last';
-// Seconds into a clip when the result is clear; tinted solutions show their colour later.
-const revealAt = (effect) => (['whiteblue', 'whiteyellow', 'cui'].includes(effect) ? 3.4 : 2.5);
 const read = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
 const write = (key, value) => { try { localStorage.setItem(key, value); } catch { /* private mode */ } };
 const pick = () => {
@@ -17,36 +16,6 @@ const pick = () => {
   return list[Math.floor(Math.random() * list.length)];
 };
 const byId = (id) => SOLUTIONS.find((item) => item.id === id);
-
-function Formula({ text }) {
-  return text.split(/((?<=[A-Za-z)])\d+)/).map((part, index) => (index % 2 ? <sub key={index}>{part}</sub> : part));
-}
-
-function Stage({ run, onReveal }) {
-  const [shown, setShown] = useState(0);
-  const [failed, setFailed] = useState(0);
-  const done = useRef(0);
-  const reveal = () => {
-    if (!run || done.current === run.id) return;
-    done.current = run.id;
-    onReveal();
-  };
-  const fail = () => { setFailed(run.id); reveal(); };
-  return (
-    <div className="kun-stage">
-      <img alt="" className="is-on" src="/kolba/start.jpg" />
-      {run && failed === run.id && <img alt="" className="is-on" src={`/kolba/${run.effect}-end.jpg`} />}
-      {run && failed !== run.id && (
-        <video
-          className={shown === run.id ? 'is-on' : ''} key={run.id} muted playsInline preload="auto" src={`/kolba/${run.effect}.mp4`}
-          ref={(element) => { if (element && element.paused && !element.dataset.begun) { element.dataset.begun = '1'; element.play().catch((error) => error.name !== 'AbortError' && fail()); } }}
-          onEnded={reveal} onError={fail} onPlaying={() => setShown(run.id)}
-          onTimeUpdate={(event) => event.currentTarget.currentTime >= revealAt(run.effect) && reveal()}
-        />
-      )}
-    </div>
-  );
-}
 
 export default function FlaskLabPage({ theme, onThemeToggle }) {
   const { language } = useLanguage();
@@ -66,7 +35,7 @@ export default function FlaskLabPage({ theme, onThemeToggle }) {
   const score = tests.length + wrong.length;
   const seen = phase === 'watch' ? tests.slice(0, -1) : tests;
   const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
-  const play = (effect) => { setRun((current) => ({ id: (current?.id || 0) + 1, effect })); toTop(); };
+  const play = (effect) => { setRun(newRun(effect)); toTop(); };
 
   const add = (id) => {
     if (phase !== 'add' || tests.some((test) => test.added === id)) return;
@@ -108,7 +77,7 @@ export default function FlaskLabPage({ theme, onThemeToggle }) {
   return (
     <Layout onThemeToggle={onThemeToggle} theme={theme}>
       <main className="kun lab">
-        <Stage run={run} onReveal={() => setPhase((current) => (current === 'watch' ? 'add' : current))} />
+        <FlaskStage run={run} onReveal={() => setPhase((current) => (current === 'watch' ? 'add' : current))} />
         <section className="kun-panel">
           <header className="kun-head">
             <h1>{t.title}</h1>

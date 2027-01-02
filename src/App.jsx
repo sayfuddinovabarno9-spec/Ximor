@@ -23,6 +23,7 @@ import ToolsPage from "./pages/ToolsPage";
 import TadbirlarPage from "./pages/TadbirlarPage";
 import DailyReactionPage from "./pages/DailyReactionPage";
 import FlaskLabPage from "./pages/FlaskLabPage";
+import LaboratoryPage from "./pages/LaboratoryPage";
 import HomePage from "./pages/HomePage";
 import MessagesPage from "./pages/MessagesPage";
 import { avatarBg } from "./utils/avatarColor";
@@ -1003,6 +1004,7 @@ export default function App() {
         <Route path="/chat/admin" element={<Navigate to="/admin" replace />} />
         <Route path="/kun" element={<DailyReactionPage theme={theme} onThemeToggle={toggleTheme} />} />
         <Route path="/kolba" element={<FlaskLabPage theme={theme} onThemeToggle={toggleTheme} />} />
+        <Route path="/laboratoriya" element={<LaboratoryPage theme={theme} onThemeToggle={toggleTheme} />} />
         <Route path="/tadbirlar" element={<TadbirlarPage theme={theme} onThemeToggle={toggleTheme} />} />
         <Route path="/olimpiadalar" element={<OlimpiadalarPage theme={theme} onThemeToggle={toggleTheme} />} />
         <Route path="/reyting" element={<ReytingPage theme={theme} onThemeToggle={toggleTheme} />} />

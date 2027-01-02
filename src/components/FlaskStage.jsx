@@ -1,0 +1,38 @@
+import { useRef, useState } from 'react';
+
+// Every playback gets its own number, also after the flask has been reset.
+let lastRun = 0;
+export const newRun = (effect) => { lastRun += 1; return { id: lastRun, effect }; };
+
+// Seconds into a clip when the result is clear; tinted solutions show their colour later.
+const revealAt = (effect) => (['whiteblue', 'whiteyellow', 'cui'].includes(effect) ? 3.4 : 2.5);
+
+export function Formula({ text }) {
+  return text.split(/((?<=[A-Za-z)])\d+)/).map((part, index) => (index % 2 ? <sub key={index}>{part}</sub> : part));
+}
+
+export default function FlaskStage({ run, onReveal }) {
+  const [shown, setShown] = useState(0);
+  const [failed, setFailed] = useState(0);
+  const done = useRef(0);
+  const reveal = () => {
+    if (!run || done.current === run.id) return;
+    done.current = run.id;
+    onReveal();
+  };
+  const fail = () => { setFailed(run.id); reveal(); };
+  return (
+    <div className="kun-stage">
+      <img alt="" className="is-on" src="/kolba/start.jpg" />
+      {run && failed === run.id && <img alt="" className="is-on" src={`/kolba/${run.effect}-end.jpg`} />}
+      {run && failed !== run.id && (
+        <video
+          className={shown === run.id ? 'is-on' : ''} key={run.id} muted playsInline preload="auto" src={`/kolba/${run.effect}.mp4`}
+          ref={(element) => { if (element && element.paused && !element.dataset.begun) { element.dataset.begun = '1'; element.play().catch((error) => error.name !== 'AbortError' && fail()); } }}
+          onEnded={reveal} onError={fail} onPlaying={() => setShown(run.id)}
+          onTimeUpdate={(event) => event.currentTarget.currentTime >= revealAt(run.effect) && reveal()}
+        />
+      )}
+    </div>
+  );
+}
