@@ -1,0 +1,63 @@
+.games { max-width: 1080px; margin: 0 auto; padding: 28px 20px 96px; display: grid; gap: 16px; }
+.games header h1 { margin: 0; font-size: 32px; line-height: 1.15; letter-spacing: -.02em; color: var(--text); }
+.games header p { margin: 6px 0 0; font-size: 17px; color: var(--muted); }
+.game-hero, .game-card { overflow: hidden; border-radius: 22px; background: var(--surface); box-shadow: var(--bubble-shadow); color: inherit; text-decoration: none; }
+.game-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: stretch; min-height: 330px; }
+.game-hero .game-text { align-content: center; gap: 10px; padding: 32px 36px; }
+.game-hero h2 { font-size: 40px; line-height: 1.08; letter-spacing: -.025em; text-wrap: balance; }
+.game-hero p { font-size: 17px; }
+.game-hero .game-day { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 15px; font-weight: 600; color: var(--text); }
+.game-day span { font-weight: 500; color: var(--muted); }
+.game-hero strong { justify-self: start; margin-top: 8px; padding: 14px 30px; border-radius: 16px; background: var(--primary-fill); color: #fff; font-size: 17px; font-weight: 600; }
+.game-hero strong.is-done { background: #1f7d53; }
+.game-pic { position: relative; overflow: hidden; background: #dfe1e6; }
+.game-pic img, .game-pic video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 68%; display: block; }
+.game-pic video { opacity: 0; transition: opacity .25s; }
+.game-pic video.is-on { opacity: 1; }
+.game-text { display: grid; gap: 6px; align-content: start; }
+.game-text h2 { margin: 0; color: var(--text); }
+.game-text p { margin: 0; line-height: 1.4; color: var(--muted); }
+.games-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.game-card { display: grid; grid-template-rows: auto 1fr; }
+.game-card .game-pic { aspect-ratio: 1.3; }
+.game-card .game-text { padding: 16px 18px 18px; }
+.game-card h2 { font-size: 20px; line-height: 1.2; letter-spacing: -.01em; }
+.game-card p { font-size: 15px; }
+.game-card img[src*="alanga"], .game-card video[src*="alanga"] { object-position: 50% 24%; }
+.game-card img[src*="molekula"] { object-position: 50% 50%; }
+.game-bar { display: flex; align-items: center; gap: 12px; align-self: end; margin-top: 8px; font-size: 14px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.game-bar i { flex: 1; height: 7px; border-radius: 4px; background: var(--surface-muted); overflow: hidden; }
+.game-bar b { display: block; height: 100%; border-radius: 4px; background: #1f8a5b; }
+.game-hero:focus-visible, .game-card:focus-visible, .games-rail a:focus-visible, .games-row a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (hover: hover) { .game-card:hover h2, .games-rail a:hover, .games-row a:hover span { color: var(--primary); } .game-hero:hover strong:not(.is-done) { background: var(--primary-strong); } }
+
+.games-rail { display: grid; gap: 2px; }
+.games-rail a { display: flex; align-items: center; gap: 11px; min-height: 48px; padding: 5px 8px; border-radius: 10px; color: var(--text); font: 500 15px/1.2 var(--font-sans); text-decoration: none; }
+.games-rail img { flex: none; width: 38px; height: 38px; border-radius: 9px; object-fit: cover; object-position: 50% 70%; }
+.games-rail small { margin-left: auto; font-size: 13px; color: var(--subtle); font-variant-numeric: tabular-nums; }
+.app #forum .games-panel { margin-top: 12px; }
+.games-panel .rail-heading a { float: right; color: var(--primary); font: 500 14px/1.6 var(--font-sans); }
+.games-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.games-row a { overflow: hidden; border-radius: 16px; background: var(--surface); box-shadow: var(--bubble-shadow); color: var(--text); text-decoration: none; }
+.games-row img { display: block; width: 100%; aspect-ratio: 1.25; object-fit: cover; object-position: 50% 68%; }
+.games-row img[src*="alanga"] { object-position: 50% 24%; }
+.games-row img[src*="molekula"] { object-position: 50% 50%; }
+.games-row span { display: block; padding: 11px 13px 13px; font: 600 15px/1.25 var(--font-sans); }
+@media (max-width: 860px) {
+  .games { padding: 14px 10px 110px; gap: 10px; }
+  .games header { padding: 0 6px; }
+  .games header h1 { font-size: 25px; }
+  .games header p { font-size: 15px; }
+  .game-hero { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .game-hero .game-pic { order: -1; aspect-ratio: 1.45; }
+  .game-hero .game-text { padding: 16px 18px 18px; gap: 7px; }
+  .game-hero h2 { font-size: 27px; }
+  .game-hero p { font-size: 15px; }
+  .game-hero strong { justify-self: stretch; text-align: center; }
+  .games-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .game-card .game-text { padding: 12px 13px 14px; }
+  .game-card h2 { font-size: 17px; }
+  .game-card p { font-size: 14px; }
+  .games-row { grid-template-columns: 1fr 1fr; }
+  .app #forum .games-panel { display: none; }
+}

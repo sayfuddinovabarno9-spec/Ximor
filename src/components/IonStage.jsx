@@ -176,7 +176,7 @@ export default function IonStage({ pair, lang, onClose }) {
       </div>
       <div className="ion-foot">
         {scene.events > 0 && !failed && <input aria-label={t.time} defaultValue="0" max={LONG} min="0" onChange={seek} onKeyUp={release} onPointerCancel={release} onPointerUp={release} ref={slider} step="0.02" type="range" />}
-        <small>{scene.equation && `${t.idle}: ${scene.bystanders.map(pretty).join(', ')}. `}{t.note}</small>
+        <small>{scene.bystanders.length > 0 && scene.equation && `${t.idle}: ${scene.bystanders.map(pretty).join(', ')}. `}{t.note}</small>
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import { EFFECTS, SIGN, SOLUTIONS, SWATCH } from '../utils/flaskLab';
+import { ALL, EFFECTS, SIGN, SWATCH } from '../utils/flaskLab';
 
 // The results table and the "what is where" fields, shared by the unlabelled flasks and the class battle.
 export const BOARD_TEXT = {
@@ -22,7 +22,7 @@ const SUB = '₀₁₂₃₄₅₆₇₈₉';
 const flat = (formula) => formula.replace(/\d/g, (digit) => SUB[digit]); // <option> cannot hold <sub>
 const DARK = new Set(['brown', 'rust', 'black', 'red', 'iodine', 'rustgas', 'cui', 'blue', 'tealgas']);
 export const pairKey = (a, b) => (a < b ? `${a}-${b}` : `${b}-${a}`);
-export const inOrder = (ids) => SOLUTIONS.map((item) => item.id).filter((id) => ids.includes(id));
+export const inOrder = (ids) => ALL.map((item) => item.id).filter((id) => ids.includes(id));
 
 // One substance can only be in one flask.
 export const withName = (names, index, id) => {

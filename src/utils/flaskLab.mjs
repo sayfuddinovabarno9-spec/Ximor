@@ -15,8 +15,20 @@ export const SOLUTIONS = [
   { id: 'CuSO4', name: { uz: 'mis(II) sulfat', ru: 'сульфат меди(II)', en: 'copper(II) sulfate' }, coloured: 'bluetint' },
   { id: 'FeCl3', name: { uz: 'temir(III) xlorid', ru: 'хлорид железа(III)', en: 'iron(III) chloride' }, coloured: 'yellowtint' },
 ];
+// Seven more for the laboratory, practice and unlabelled flasks. The flask of the day and the class battle keep the first twelve.
+export const ALL = [...SOLUTIONS,
+  { id: 'H2SO4', name: { uz: 'sulfat kislota', ru: 'серная кислота', en: 'sulfuric acid' } },
+  { id: 'HNO3', name: { uz: 'nitrat kislota', ru: 'азотная кислота', en: 'nitric acid' } },
+  { id: 'Ba(OH)2', name: { uz: 'bariy gidroksid', ru: 'гидроксид бария', en: 'barium hydroxide' } },
+  { id: 'Na2S', name: { uz: 'natriy sulfid', ru: 'сульфид натрия', en: 'sodium sulfide' } },
+  { id: 'Na3PO4', name: { uz: 'natriy fosfat', ru: 'фосфат натрия', en: 'sodium phosphate' } },
+  { id: 'KBr', name: { uz: 'kaliy bromid', ru: 'бромид калия', en: 'potassium bromide' } },
+  { id: 'Pb(NO3)2', name: { uz: "qo'rg'oshin(II) nitrat", ru: 'нитрат свинца(II)', en: 'lead(II) nitrate' } },
+];
 // The two coloured solutions would give themselves away, so only colourless ones are hidden.
 export const HIDDEN = SOLUTIONS.filter((item) => !item.coloured).map((item) => item.id);
+
+export const HIDDEN_ALL = ALL.filter((item) => !item.coloured).map((item) => item.id);
 
 const PAIRS = {
   'HCl+NaOH': ['clear', 'NaOH + HCl = NaCl + H2O'],
@@ -43,6 +55,53 @@ const PAIRS = {
   'BaCl2+CuSO4': ['whiteblue', 'BaCl2 + CuSO4 = BaSO4↓ + CuCl2'],
   'AlCl3+AgNO3': ['white', '3AgNO3 + AlCl3 = 3AgCl↓ + Al(NO3)3'],
   'AgNO3+FeCl3': ['whiteyellow', '3AgNO3 + FeCl3 = 3AgCl↓ + Fe(NO3)3'],
+  'H2SO4+NaOH': ['clear', 'H2SO4 + 2NaOH = Na2SO4 + 2H2O'],
+  'H2SO4+Na2CO3': ['gas', 'Na2CO3 + H2SO4 = Na2SO4 + H2O + CO2↑'],
+  'H2SO4+BaCl2': ['white', 'BaCl2 + H2SO4 = BaSO4↓ + 2HCl'],
+  'H2SO4+Ba(OH)2': ['white', 'Ba(OH)2 + H2SO4 = BaSO4↓ + 2H2O'],
+  'H2SO4+Na2S': ['gas', 'Na2S + H2SO4 = Na2SO4 + H2S↑'],
+  'H2SO4+Na3PO4': ['clear', '2Na3PO4 + 3H2SO4 = 2H3PO4 + 3Na2SO4'],
+  'H2SO4+Pb(NO3)2': ['white', 'Pb(NO3)2 + H2SO4 = PbSO4↓ + 2HNO3'],
+  'HNO3+NaOH': ['clear', 'NaOH + HNO3 = NaNO3 + H2O'],
+  'HNO3+Na2CO3': ['gas', 'Na2CO3 + 2HNO3 = 2NaNO3 + H2O + CO2↑'],
+  'HNO3+Ba(OH)2': ['clear', 'Ba(OH)2 + 2HNO3 = Ba(NO3)2 + 2H2O'],
+  'HNO3+Na2S': ['gas', 'Na2S + 2HNO3 = 2NaNO3 + H2S↑'],
+  'HNO3+Na3PO4': ['clear', 'Na3PO4 + 3HNO3 = H3PO4 + 3NaNO3'],
+  'Ba(OH)2+HCl': ['clear', 'Ba(OH)2 + 2HCl = BaCl2 + 2H2O'],
+  'Ba(OH)2+Na2CO3': ['white', 'Ba(OH)2 + Na2CO3 = BaCO3↓ + 2NaOH'],
+  'Ba(OH)2+Na2SO4': ['white', 'Ba(OH)2 + Na2SO4 = BaSO4↓ + 2NaOH'],
+  'Ba(OH)2+AlCl3': ['white', '2AlCl3 + 3Ba(OH)2 = 2Al(OH)3↓ + 3BaCl2'],
+  'Ba(OH)2+AgNO3': ['brown', '2AgNO3 + Ba(OH)2 = Ag2O↓ + Ba(NO3)2 + H2O'],
+  'Ba(OH)2+CuSO4': ['blue', 'CuSO4 + Ba(OH)2 = Cu(OH)2↓ + BaSO4↓'],
+  'Ba(OH)2+FeCl3': ['rust', '2FeCl3 + 3Ba(OH)2 = 2Fe(OH)3↓ + 3BaCl2'],
+  'Ba(OH)2+Na3PO4': ['white', '3Ba(OH)2 + 2Na3PO4 = Ba3(PO4)2↓ + 6NaOH'],
+  'Ba(OH)2+Pb(NO3)2': ['white', 'Pb(NO3)2 + Ba(OH)2 = Pb(OH)2↓ + Ba(NO3)2'],
+  'Na2S+HCl': ['gas', 'Na2S + 2HCl = 2NaCl + H2S↑'],
+  'Na2S+AlCl3': ['whitegas', '2AlCl3 + 3Na2S + 6H2O = 2Al(OH)3↓ + 3H2S↑ + 6NaCl'],
+  'Na2S+AgNO3': ['black', '2AgNO3 + Na2S = Ag2S↓ + 2NaNO3'],
+  'Na2S+CuSO4': ['black', 'CuSO4 + Na2S = CuS↓ + Na2SO4'],
+  'Na2S+FeCl3': ['black', '2FeCl3 + 3Na2S = 2FeS↓ + S↓ + 6NaCl'],
+  'Na2S+Pb(NO3)2': ['black', 'Pb(NO3)2 + Na2S = PbS↓ + 2NaNO3'],
+  'Na3PO4+HCl': ['clear', 'Na3PO4 + 3HCl = H3PO4 + 3NaCl'],
+  'Na3PO4+BaCl2': ['white', '3BaCl2 + 2Na3PO4 = Ba3(PO4)2↓ + 6NaCl'],
+  'Na3PO4+AlCl3': ['white', 'AlCl3 + Na3PO4 = AlPO4↓ + 3NaCl'],
+  'Na3PO4+AgNO3': ['yellow', '3AgNO3 + Na3PO4 = Ag3PO4↓ + 3NaNO3'],
+  'Na3PO4+CuSO4': ['blue', '3CuSO4 + 2Na3PO4 = Cu3(PO4)2↓ + 3Na2SO4'],
+  'Na3PO4+FeCl3': ['pale', 'FeCl3 + Na3PO4 = FePO4↓ + 3NaCl'],
+  'Na3PO4+Pb(NO3)2': ['white', '3Pb(NO3)2 + 2Na3PO4 = Pb3(PO4)2↓ + 6NaNO3'],
+  'KBr+AgNO3': ['pale', 'AgNO3 + KBr = AgBr↓ + KNO3'],
+  'KBr+Pb(NO3)2': ['white', 'Pb(NO3)2 + 2KBr = PbBr2↓ + 2KNO3'],
+  'Pb(NO3)2+HCl': ['white', 'Pb(NO3)2 + 2HCl = PbCl2↓ + 2HNO3'],
+  'Pb(NO3)2+NaOH': ['white', 'Pb(NO3)2 + 2NaOH = Pb(OH)2↓ + 2NaNO3'],
+  'Pb(NO3)2+Na2CO3': ['white', 'Pb(NO3)2 + Na2CO3 = PbCO3↓ + 2NaNO3'],
+  'Pb(NO3)2+Na2SO4': ['white', 'Pb(NO3)2 + Na2SO4 = PbSO4↓ + 2NaNO3'],
+  'Pb(NO3)2+NaCl': ['white', 'Pb(NO3)2 + 2NaCl = PbCl2↓ + 2NaNO3'],
+  'Pb(NO3)2+KI': ['yellow', 'Pb(NO3)2 + 2KI = PbI2↓ + 2KNO3'],
+  'Pb(NO3)2+KSCN': ['white', 'Pb(NO3)2 + 2KSCN = Pb(SCN)2↓ + 2KNO3'],
+  'Pb(NO3)2+BaCl2': ['white', 'Pb(NO3)2 + BaCl2 = PbCl2↓ + Ba(NO3)2'],
+  'Pb(NO3)2+AlCl3': ['white', '3Pb(NO3)2 + 2AlCl3 = 3PbCl2↓ + 2Al(NO3)3'],
+  'Pb(NO3)2+CuSO4': ['whiteblue', 'Pb(NO3)2 + CuSO4 = PbSO4↓ + Cu(NO3)2'],
+  'Pb(NO3)2+FeCl3': ['whiteyellow', '3Pb(NO3)2 + 2FeCl3 = 3PbCl2↓ + 2Fe(NO3)3'],
 };
 
 export const EFFECTS = {
@@ -75,10 +134,10 @@ export const SWATCH = {
 export function mix(hidden, added) {
   const pair = PAIRS[`${hidden}+${added}`] || PAIRS[`${added}+${hidden}`];
   if (pair) return { effect: pair[0], equation: pair[1] };
-  return { effect: SOLUTIONS.find((item) => item.id === added).coloured || 'clear', equation: null };
+  return { effect: ALL.find((item) => item.id === added).coloured || 'clear', equation: null };
 }
 // Which hidden solutions still agree with everything that has been seen.
-export const fits = (tests) => HIDDEN.filter((id) => tests.every((test) => mix(id, test.added).effect === test.effect));
+export const fits = (tests, list = HIDDEN) => list.filter((id) => tests.every((test) => mix(id, test.added).effect === test.effect));
 export const PAIR_KEYS = Object.keys(PAIRS);
 
 export const LAB_TEXT = {
@@ -157,7 +216,7 @@ export function dailyFlask(day) {
 }
 
 // --- Unlabelled flasks: a set is fair only if the mixtures allow exactly one answer.
-const isColoured = (id) => Boolean(SOLUTIONS.find((item) => item.id === id).coloured);
+const isColoured = (id) => Boolean(ALL.find((item) => item.id === id).coloured);
 export function answersFor(flasks) {
   const found = [];
   const place = (order) => {
@@ -171,9 +230,9 @@ export function answersFor(flasks) {
   place([]);
   return found.length;
 }
-export function newSet(size) {
+export function newSet(size, list = SOLUTIONS) {
   for (;;) {
-    const flasks = shuffled(SOLUTIONS.map((item) => item.id), Math.random).slice(0, size);
+    const flasks = shuffled(list.map((item) => item.id), Math.random).slice(0, size);
     // There is no clip of the two coloured solutions together.
     if (flasks.filter(isColoured).length < 2 && answersFor(flasks) === 1) return flasks;
   }

@@ -37,6 +37,7 @@ const translations = {
       daysAgo: '{{count}} kun oldin',
     },
     nav: {
+      games: "O'yinlar",
       events: "Tadbirlar",
       privacy: 'Maxfiylik siyosati',
       main: "Asosiy bo'limlar",
@@ -672,6 +673,7 @@ const translations = {
       daysAgo: '{{count}} дн назад',
     },
     nav: {
+      games: 'Игры',
       events: "События",
       privacy: 'Политика конфиденциальности',
       main: 'Основные разделы',
@@ -1307,6 +1309,7 @@ const translations = {
       daysAgo: '{{count}} days ago',
     },
     nav: {
+      games: 'Games',
       events: "Events",
       privacy: 'Privacy policy',
       main: 'Main sections',

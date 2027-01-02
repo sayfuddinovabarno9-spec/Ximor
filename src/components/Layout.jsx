@@ -60,7 +60,8 @@ function timeAgo(iso, t) {
 const NAV_ITEMS = [
   { to: '/forum',        labelKey: 'nav.chat',      icon: 'home', exact: true, tab: true },
   { to: '/messages',     labelKey: 'nav.messages',  icon: 'message', tab: true },
-  { to: '/tadbirlar',    labelKey: 'nav.events',    icon: 'calendar', tab: true },
+  { to: '/oyinlar',      labelKey: 'nav.games',     icon: 'flask', tab: true, also: ['/kun', '/kolba', '/laboratoriya', '/yorliqsiz', '/jang', '/alanga', '/molekula'] },
+  { to: '/tadbirlar',    labelKey: 'nav.events',    icon: 'calendar' },
   { to: '/asboblar',     labelKey: 'nav.tools',     icon: 'beaker' },
   { to: '/yangiliklar',  labelKey: 'nav.news',      icon: 'newspaper' },
 ];
@@ -202,7 +203,7 @@ export default function Layout({ children, theme, onThemeToggle, onCompose, quer
           {NAV_ITEMS.map(item => {
             const active = item.exact
               ? location.pathname === item.to
-              : location.pathname.startsWith(item.to);
+              : [item.to, ...(item.also || [])].some(path => location.pathname.startsWith(path));
             const badge = navBadgeFor(item);
             return (
               <Link
@@ -357,7 +358,7 @@ export default function Layout({ children, theme, onThemeToggle, onCompose, quer
         {NAV_ITEMS.filter(item => item.tab).map(item => {
           const active = item.exact
             ? location.pathname === item.to
-            : location.pathname.startsWith(item.to);
+            : [item.to, ...(item.also || [])].some(path => location.pathname.startsWith(path));
           const badge = navBadgeFor(item);
           return (
             <Link

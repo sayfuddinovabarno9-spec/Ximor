@@ -3,7 +3,7 @@ import FlaskStage, { Formula, newRun } from '../components/FlaskStage';
 import Layout from '../components/Layout';
 import { useLanguage } from '../context/LanguageContext';
 import copyToClipboard from '../utils/copyToClipboard';
-import { EFFECTS, HIDDEN, LAB_TEXT, SOLUTIONS, SQUARE, SWATCH, dailyFlask, fits, mix, today } from '../utils/flaskLab';
+import { ALL, EFFECTS, HIDDEN, HIDDEN_ALL, LAB_TEXT, SOLUTIONS, SQUARE, SWATCH, dailyFlask, fits, mix, today } from '../utils/flaskLab';
 import '../daily-reaction.css';
 import '../flask-lab.css';
 
@@ -14,20 +14,23 @@ const read = (key) => { try { return localStorage.getItem(key); } catch { return
 const write = (key, value) => { try { localStorage.setItem(key, value); } catch { /* private mode */ } };
 const pick = () => {
   const last = read(LAST);
-  const list = HIDDEN.filter((id) => id !== last);
+  const list = HIDDEN_ALL.filter((id) => id !== last);
   return list[Math.floor(Math.random() * list.length)];
 };
 const readDaily = () => { try { return JSON.parse(read(DAILY)) || {}; } catch { return {}; } };
-const byId = (id) => SOLUTIONS.find((item) => item.id === id);
+const byId = (id) => ALL.find((item) => item.id === id);
 
 function Game({ day, lang, onMode, t }) {
+  // Practice uses every substance; the flask of the day keeps its own twelve.
+  const shelf = day ? SOLUTIONS : ALL;
+  const suspects = day ? HIDDEN : HIDDEN_ALL;
   const [saved] = useState(() => {
     const old = day ? readDaily() : {};
     return old.day === day ? old : { streak: old.streak, lastWin: old.lastWin };
   });
   const [hidden, setHidden] = useState(() => (day ? dailyFlask(day) : pick()));
   const [tests, setTests] = useState(() => (saved.tests || []).map((id) => ({ added: id, ...mix(hidden, id) })));
-  const [wrong, setWrong] = useState(() => (saved.wrong || []).map((id) => ({ id, matched: fits(tests).includes(id) })));
+  const [wrong, setWrong] = useState(() => (saved.wrong || []).map((id) => ({ id, matched: fits(tests, suspects).includes(id) })));
   const [phase, setPhase] = useState(saved.end ? 'end' : 'add'); // add → watch → add … guess → end
   const [won, setWon] = useState(saved.end === 'won');
   const [run, setRun] = useState(null);
@@ -59,7 +62,7 @@ function Game({ day, lang, onMode, t }) {
   };
   const guess = (id) => {
     if (id !== hidden) {
-      setWrong((current) => [...current, { id, matched: fits(tests).includes(id) }]);
+      setWrong((current) => [...current, { id, matched: fits(tests, suspects).includes(id) }]);
       return;
     }
     const total = score;
@@ -146,7 +149,7 @@ function Game({ day, lang, onMode, t }) {
               {notes}
               <h2 className="kun-question">{phase === 'watch' ? t.watching : t.add}</h2>
               <div className="lab-shelf">
-                {SOLUTIONS.map((item) => {
+                {shelf.map((item) => {
                   const used = tests.some((test) => test.added === item.id);
                   const now = phase === 'watch' && tests.at(-1)?.added === item.id;
                   return (
@@ -171,7 +174,7 @@ function Game({ day, lang, onMode, t }) {
               {notes}
               <h2 className="kun-question">{t.which}</h2>
               <div className="lab-shelf is-names">
-                {HIDDEN.map((id) => {
+                {suspects.map((id) => {
                   const out = wrong.some((item) => item.id === id);
                   return (
                     <button className={out ? 'is-out' : ''} disabled={out} key={id} onClick={() => guess(id)} type="button">

@@ -3,7 +3,7 @@ import { BOARD_TEXT, MixGrid, NameFields, fill, inOrder, pairKey, withName } fro
 import FlaskStage, { Formula, newRun } from '../components/FlaskStage';
 import Layout from '../components/Layout';
 import { useLanguage } from '../context/LanguageContext';
-import { SOLUTIONS, mixAny, newSet } from '../utils/flaskLab';
+import { ALL, mixAny, newSet } from '../utils/flaskLab';
 import '../daily-reaction.css';
 import '../flask-lab.css';
 
@@ -24,14 +24,14 @@ const TEXT = {
 const BEST = 'yorliqsiz_best';
 const readBest = () => { try { return JSON.parse(localStorage.getItem(BEST)) || {}; } catch { return {}; } };
 const saveBest = (value) => { try { localStorage.setItem(BEST, JSON.stringify(value)); } catch { /* private mode */ } };
-const colour = (id) => SOLUTIONS.find((item) => item.id === id).coloured;
+const colour = (id) => ALL.find((item) => item.id === id).coloured;
 
 export default function UnlabelledPage({ theme, onThemeToggle }) {
   const { language } = useLanguage();
   const lang = TEXT[language] ? language : 'uz';
   const t = { ...BOARD_TEXT[lang], ...TEXT[lang] };
   const [size, setSize] = useState(4);
-  const [flasks, setFlasks] = useState(() => newSet(4));
+  const [flasks, setFlasks] = useState(() => newSet(4, ALL));
   const [done, setDone] = useState([]); // keys of mixed pairs, in order
   const [names, setNames] = useState({});
   const [fails, setFails] = useState(0);
@@ -47,7 +47,7 @@ export default function UnlabelledPage({ theme, onThemeToggle }) {
   const score = done.length + fails;
   const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
   const start = (next) => {
-    setSize(next); setFlasks(newSet(next)); setDone([]); setNames({}); setFails(0); setLast(null); setPhase('play'); setWon(false); setRun(null); setOpen(null); toTop();
+    setSize(next); setFlasks(newSet(next, ALL)); setDone([]); setNames({}); setFails(0); setLast(null); setPhase('play'); setWon(false); setRun(null); setOpen(null); toTop();
   };
   const result = (key) => { const [a, b] = key.split('-').map(Number); return mixAny(flasks[a], flasks[b]); };
   const tap = (a, b) => {
@@ -102,7 +102,7 @@ export default function UnlabelledPage({ theme, onThemeToggle }) {
           {phase === 'end' ? (
             <div className="kun-result">
               <div className="lab-key">
-                {flasks.map((id, index) => <p key={id}><span>{index + 1}</span><b><Formula text={id} /></b>{SOLUTIONS.find((item) => item.id === id).name[lang]}</p>)}
+                {flasks.map((id, index) => <p key={id}><span>{index + 1}</span><b><Formula text={id} /></b>{ALL.find((item) => item.id === id).name[lang]}</p>)}
               </div>
               {done.map((key) => result(key).equation).filter(Boolean).map((equation) => <p className="kun-equation" key={equation}><Formula text={equation} /></p>)}
               <div className="kun-actions"><button className="is-main" onClick={() => start(size)} type="button">{t.again}</button></div>

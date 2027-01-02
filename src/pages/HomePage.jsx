@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import BrandMark from "../components/BrandMark";
 import LanguageSwitcher from "../components/LanguageSwitcher";
 import { useLanguage } from "../context/LanguageContext";
+import GamesRail from "../components/GamesRail";
 import JournalFeed from "../components/JournalFeed";
 import PreviewText from "../components/PreviewText";
 
@@ -63,10 +64,18 @@ export default function HomePage({ theme = "light", onThemeToggle }) {
             <button className="home-btn home-btn--primary" type="button" onClick={() => navigate("/forum")}>
               {t("home.openChat")}
             </button>
-            <button className="home-btn" type="button" onClick={() => navigate("/tadbirlar")}>
-              {t("nav.events")}
+            <button className="home-btn" type="button" onClick={() => navigate("/oyinlar")}>
+              {t("nav.games")}
             </button>
           </div>
+        </section>
+
+        <section className="home-section">
+          <div className="home-section-head">
+            <h2>{t("nav.games")}</h2>
+            <Link to="/oyinlar">{t("news.allPapers")} →</Link>
+          </div>
+          <GamesRail row />
         </section>
 
         <section className="home-section">

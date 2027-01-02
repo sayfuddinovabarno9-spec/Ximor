@@ -3,7 +3,7 @@ import { mix } from './flaskLab';
 
 const ATOM = {
   H: 1.008, C: 12.011, N: 14.007, O: 15.999, Na: 22.99, Al: 26.982, S: 32.06, Cl: 35.45, K: 39.098,
-  Fe: 55.845, Cu: 63.546, Ag: 107.868, I: 126.904, Ba: 137.327,
+  Fe: 55.845, Cu: 63.546, Ag: 107.868, I: 126.904, Ba: 137.327, P: 30.974, Br: 79.904, Pb: 207.2,
 };
 const plain = (formula) => formula.replace(/[↓↑]/g, '');
 
@@ -33,9 +33,23 @@ function run(amounts, equation) {
   return extent;
 }
 
-const ALUMINATE = 'Al(OH)3↓ + NaOH = Na[Al(OH)4]';
-const TO_BICARBONATE = 'Na2CO3 + HCl = NaHCO3 + NaCl';
-const FROM_BICARBONATE = 'NaHCO3 + HCl = NaCl + H2O + CO2↑';
+// Too much alkali dissolves these solids again.
+const DISSOLVE = {
+  'AlCl3+NaOH': 'Al(OH)3↓ + NaOH = Na[Al(OH)4]', 'AlCl3+Ba(OH)2': '2Al(OH)3↓ + Ba(OH)2 = Ba[Al(OH)4]2',
+  'Pb(NO3)2+NaOH': 'Pb(OH)2↓ + 2NaOH = Na2[Pb(OH)4]', 'Pb(NO3)2+Ba(OH)2': 'Pb(OH)2↓ + Ba(OH)2 = Ba[Pb(OH)4]',
+};
+// An acid takes these salts apart step by step; gas comes off only at the last one.
+const STEPS = {
+  'Na2CO3+HCl': ['Na2CO3 + HCl = NaHCO3 + NaCl', 'NaHCO3 + HCl = NaCl + H2O + CO2↑'],
+  'Na2CO3+HNO3': ['Na2CO3 + HNO3 = NaHCO3 + NaNO3', 'NaHCO3 + HNO3 = NaNO3 + H2O + CO2↑'],
+  'Na2CO3+H2SO4': ['2Na2CO3 + H2SO4 = 2NaHCO3 + Na2SO4', '2NaHCO3 + H2SO4 = Na2SO4 + 2H2O + 2CO2↑'],
+  'Na2S+HCl': ['Na2S + HCl = NaHS + NaCl', 'NaHS + HCl = NaCl + H2S↑'],
+  'Na2S+HNO3': ['Na2S + HNO3 = NaHS + NaNO3', 'NaHS + HNO3 = NaNO3 + H2S↑'],
+  'Na2S+H2SO4': ['2Na2S + H2SO4 = 2NaHS + Na2SO4', '2NaHS + H2SO4 = Na2SO4 + 2H2S↑'],
+  'Na3PO4+HCl': ['Na3PO4 + HCl = Na2HPO4 + NaCl', 'Na2HPO4 + HCl = NaH2PO4 + NaCl', 'NaH2PO4 + HCl = H3PO4 + NaCl'],
+  'Na3PO4+HNO3': ['Na3PO4 + HNO3 = Na2HPO4 + NaNO3', 'Na2HPO4 + HNO3 = NaH2PO4 + NaNO3', 'NaH2PO4 + HNO3 = H3PO4 + NaNO3'],
+  'Na3PO4+H2SO4': ['2Na3PO4 + H2SO4 = 2Na2HPO4 + Na2SO4', '2Na2HPO4 + H2SO4 = 2NaH2PO4 + Na2SO4', '2NaH2PO4 + H2SO4 = 2H3PO4 + Na2SO4'],
+};
 
 // taken: [{ id, grams }, { id, grams }]
 export function react(taken) {
@@ -49,21 +63,28 @@ export function react(taken) {
   const bothColoured = mix(a.id, b.id).effect.endsWith('tint') && mix(b.id, a.id).effect.endsWith('tint');
   const equations = [];
   let special = null;
-  const is = (x, y) => (a.id === x && b.id === y) || (a.id === y && b.id === x);
+  const find = (table) => table[`${a.id}+${b.id}`] || table[`${b.id}+${a.id}`];
+  const steps = find(STEPS);
+  const dissolve = find(DISSOLVE);
 
-  if (is('HCl', 'Na2CO3')) {
-    const ratio = amounts.HCl / amounts.Na2CO3;
-    if (ratio >= 2 - 1e-9) { run(amounts, first.equation); equations.push(first.equation); } else {
-      run(amounts, TO_BICARBONATE);
-      equations.push(TO_BICARBONATE);
-      if (run(amounts, FROM_BICARBONATE)) { equations.push(FROM_BICARBONATE); special = 'someGas'; } else { effect = 'clear'; special = 'noGas'; }
+  if (steps) {
+    // Enough acid for everything: the usual single equation says it all.
+    const [left] = parse(first.equation);
+    const salt = left.find(({ formula }) => steps[0].includes(formula) && formula.startsWith('Na'));
+    const acid = left.find((item) => item !== salt);
+    if (amounts[acid.formula] / acid.count >= amounts[salt.formula] / salt.count - 1e-9) { run(amounts, first.equation); equations.push(first.equation); } else {
+      steps.forEach((step) => { if (run(amounts, step)) equations.push(step); });
+      if (effect === 'gas') {
+        const name = salt.formula === 'Na2S' ? 'Sulfide' : '';
+        if (equations.length === steps.length) special = `someGas${name}`; else { effect = 'clear'; special = `noGas${name}`; }
+      }
     }
   } else if (first.equation) {
     run(amounts, first.equation);
     equations.push(first.equation);
-    if (is('NaOH', 'AlCl3') && run(amounts, ALUMINATE)) {
-      equations.push(ALUMINATE);
-      if (amounts['Al(OH)3↓']) special = 'partlyDissolved'; else { effect = 'clear'; special = 'dissolved'; }
+    if (dissolve && run(amounts, dissolve)) {
+      equations.push(dissolve);
+      if (['Al(OH)3↓', 'Pb(OH)2↓'].some((solid) => amounts[solid])) special = 'partlyDissolved'; else { effect = 'clear'; special = 'dissolved'; }
     }
   }
   const grams = (formula) => (amounts[formula] || 0) * molarMass(formula);

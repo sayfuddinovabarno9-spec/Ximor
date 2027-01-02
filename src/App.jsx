@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Navigate, Routes, Route, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, Routes, Route, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import "./App.css";
 import "./forum-redesign.css";
 import { useForumStream } from "./hooks/useForumStream";
@@ -11,6 +11,7 @@ import PrivacyPage from "./pages/PrivacyPage";
 import AttachmentGallery from "./components/AttachmentGallery";
 import ImageDropZone, { useImageDropTarget } from "./components/ImageDropZone";
 import RichText from "./components/RichText";
+import GamesRail from "./components/GamesRail";
 import Layout from "./components/Layout";
 import InsightsPanel from "./components/InsightsPanel";
 import QuestionPage from "./pages/QuestionPage";
@@ -1588,6 +1589,10 @@ function Forum({ theme, onThemeToggle }) {
                 </button>
               ))}
             </div>
+          </div>
+          <div className="panel-section games-panel">
+            <h3 className="rail-heading">{t('nav.games')}<Link to="/oyinlar">{t('news.allPapers')} →</Link></h3>
+            <GamesRail />
           </div>
         </aside>
 
