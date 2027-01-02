@@ -5,8 +5,9 @@
 .kun-panel { background: var(--surface); border-radius: 20px; box-shadow: var(--bubble-shadow); padding: 24px; display: grid; gap: 20px; }
 .kun-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .kun-head h1 { margin: 0; font-size: 24px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; color: var(--text); }
-.kun-days { display: flex; gap: 10px; }
-.kun-days button { width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--surface-soft); color: var(--subtle); font: 600 14px/1 var(--font-sans); cursor: pointer; }
+.kun-days { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; }
+.kun-head .lab-count { font-size: 15px; color: var(--subtle); }
+.kun-days button { height: 34px; padding: 0; border: 0; border-radius: 10px; background: var(--surface-soft); color: var(--subtle); font: 600 14px/1 var(--font-sans); cursor: pointer; }
 .kun-days button[aria-current="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--primary); color: var(--text); }
 .kun-days button:disabled { cursor: default; }
 .kun-days button.is-right { background: #1f8a5b; color: #fff !important; }
@@ -50,7 +51,8 @@
   .kun-panel { padding: 14px; gap: 12px; }
   .kun-options { grid-template-columns: 1fr 1fr; }
   .kun-options button { min-height: 58px; padding: 8px 12px; font-size: 15px; line-height: 1.25; hyphens: auto; }
-  .kun-days button { width: 30px; height: 30px; }
+  .kun-days { gap: 4px; }
+  .kun-days button { height: 32px; font-size: 13px; }
   .kun-question { margin-bottom: -2px; font-size: 17px; }
   .kun-result { padding: 2px; }
   .kun-equation { font-size: 15px; padding: 11px 12px; }

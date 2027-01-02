@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { BOARD_TEXT, MixGrid, NameFields, fill, pairKey, withName } from '../components/FlaskBoard';
+import IonStage from '../components/IonStage';
+import { ION_TEXT } from '../utils/ionScene';
 import FlaskStage, { Formula, newRun } from '../components/FlaskStage';
 import Layout from '../components/Layout';
 import { useLanguage } from '../context/LanguageContext';
@@ -74,14 +76,21 @@ function Board({ room, t, onRemove, wide }) {
 }
 
 function Answer({ room, lang, t }) {
-  const pairs = room.answer.flatMap((a, i) => room.answer.slice(i + 1).map((b) => mixAny(a, b).equation)).filter(Boolean);
+  const [pair, setPair] = useState(null);
+  const pairs = room.answer.flatMap((a, i) => room.answer.slice(i + 1).map((b) => [a, b, mixAny(a, b).equation])).filter((item) => item[2]);
   return (
     <section className="battle-answer">
       <h2>{t.answer}</h2>
       <div className="lab-key">
         {room.answer.map((id, index) => <p key={id}><span>{index + 1}</span><b><Formula text={id} /></b>{SOLUTIONS.find((item) => item.id === id).name[lang]}</p>)}
       </div>
-      {pairs.map((equation) => <p className="kun-equation" key={equation}><Formula text={equation} /></p>)}
+      {pairs.map(([a, b, equation]) => (
+        <div className="battle-pair" key={equation}>
+          <p className="kun-equation"><Formula text={equation} /></p>
+          <button onClick={() => setPair([a, b])} type="button">{ION_TEXT[lang].open}</button>
+          {pair?.[0] === a && pair[1] === b && <div className="kun-stage"><IonStage lang={lang} onClose={() => setPair(null)} pair={pair} /></div>}
+        </div>
+      ))}
     </section>
   );
 }

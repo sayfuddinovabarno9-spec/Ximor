@@ -1,4 +1,7 @@
 import { useRef, useState } from 'react';
+import { ION_TEXT } from '../utils/ionScene';
+import IonStage from './IonStage';
+import '../ions.css';
 
 // Every playback gets its own number, also after the flask has been reset.
 let lastRun = 0;
@@ -11,7 +14,10 @@ export function Formula({ text }) {
   return text.split(/((?<=[A-Za-z)])\d+)/).map((part, index) => (index % 2 ? <sub key={index}>{part}</sub> : part));
 }
 
-export default function FlaskStage({ run, onReveal }) {
+// pair: the two substances in the flask, given only when they are no longer a secret.
+export default function FlaskStage({ run, onReveal, pair, lang }) {
+  const key = pair?.join('+');
+  const [ions, setIons] = useState(null);
   const [shown, setShown] = useState(0);
   const [failed, setFailed] = useState(0);
   const done = useRef(0);
@@ -33,6 +39,8 @@ export default function FlaskStage({ run, onReveal }) {
           onTimeUpdate={(event) => event.currentTarget.currentTime >= revealAt(run.effect) && reveal()}
         />
       )}
+      {pair && ions !== key && <button className="ion-open" onClick={() => setIons(key)} type="button">{(ION_TEXT[lang] || ION_TEXT.uz).open}</button>}
+      {pair && ions === key && <IonStage key={key} lang={lang} onClose={() => setIons(null)} pair={pair} />}
     </div>
   );
 }

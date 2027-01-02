@@ -75,3 +75,8 @@
 .battle-board.is-wide li { right: auto; width: calc(50% - 8px); }
 .is-screen .battle-board.is-wide { --row: 50px; }
 .battle-wait b { display: block; font-size: 24px; letter-spacing: -.01em; }
+.battle-pair { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.battle-pair .kun-equation { margin: 0; }
+.battle-pair > button { min-height: 44px; padding: 8px 14px; border: 0; border-radius: 12px; background: var(--surface-soft); color: var(--text); font: 600 14px/1.2 var(--font-sans); cursor: pointer; }
+.battle-pair .kun-stage { grid-column: 1 / -1; aspect-ratio: 1; }
+@media (max-width: 560px) { .battle-pair { grid-template-columns: minmax(0, 1fr); } }

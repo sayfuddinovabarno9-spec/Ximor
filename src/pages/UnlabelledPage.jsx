@@ -71,7 +71,7 @@ export default function UnlabelledPage({ theme, onThemeToggle }) {
   return (
     <Layout onThemeToggle={onThemeToggle} theme={theme}>
       <main className="kun lab is-pinned">
-        <FlaskStage run={run} onReveal={() => setPhase((current) => (current === 'watch' ? 'play' : current))} />
+        <FlaskStage lang={lang} pair={phase === 'end' && open ? open.split('-').map((index) => flasks[index]) : null} run={run} onReveal={() => setPhase((current) => (current === 'watch' ? 'play' : current))} />
         <section className="kun-panel">
           <header className="kun-head">
             <h1>{t.title}</h1>

@@ -31,6 +31,7 @@ function Game({ day, lang, onMode, t }) {
   const [phase, setPhase] = useState(saved.end ? 'end' : 'add'); // add → watch → add … guess → end
   const [won, setWon] = useState(saved.end === 'won');
   const [run, setRun] = useState(null);
+  const [viewed, setViewed] = useState(() => tests.at(-1)?.added); // the test shown in the flask
   const [best, setBest] = useState(() => Number(read(BEST)) || 0);
   const [streak, setStreak] = useState(() => ({ days: saved.streak || 0, last: saved.lastWin || 0 }));
   const [note, setNote] = useState('');
@@ -53,7 +54,7 @@ function Game({ day, lang, onMode, t }) {
     if (phase !== 'add' || tests.some((test) => test.added === id)) return;
     const result = mix(hidden, id);
     setTests((current) => [...current, { added: id, ...result }]);
-    setPhase('watch');
+    setPhase('watch'); setViewed(id);
     play(result.effect);
   };
   const guess = (id) => {
@@ -70,7 +71,7 @@ function Game({ day, lang, onMode, t }) {
   };
   const giveUp = () => { setWon(false); setPhase('end'); toTop(); };
   const restart = () => {
-    setHidden(pick()); setTests([]); setWrong([]); setRun(null); setWon(false); setPhase('add'); toTop();
+    setHidden(pick()); setViewed(undefined); setTests([]); setWrong([]); setRun(null); setWon(false); setPhase('add'); toTop();
   };
 
   const share = async () => {
@@ -88,7 +89,7 @@ function Game({ day, lang, onMode, t }) {
   const notes = seen.length > 0 && (
     <div aria-live="polite" className="lab-notes">
       {seen.map((test) => (
-        <button disabled={phase === 'watch'} key={test.added} onClick={() => play(test.effect)} type="button">
+        <button disabled={phase === 'watch'} key={test.added} onClick={() => { setViewed(test.added); play(test.effect); }} type="button">
           <i style={{ background: SWATCH[test.effect] }} />
           <b>+ <Formula text={test.added} /></b>
           <span>{EFFECTS[test.effect][lang]}</span>
@@ -101,7 +102,7 @@ function Game({ day, lang, onMode, t }) {
 
   return (
     <main className="kun lab">
-        <FlaskStage run={run} onReveal={() => setPhase((current) => (current === 'watch' ? 'add' : current))} />
+        <FlaskStage lang={lang} pair={phase === 'end' && viewed ? [hidden, viewed] : null} run={run} onReveal={() => setPhase((current) => (current === 'watch' ? 'add' : current))} />
         <section className="kun-panel">
           <header className="kun-head">
             <h1>{t.title}</h1>

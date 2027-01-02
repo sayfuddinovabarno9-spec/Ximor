@@ -85,7 +85,7 @@ export default function LaboratoryPage({ theme, onThemeToggle }) {
   return (
     <Layout onThemeToggle={onThemeToggle} theme={theme}>
       <main className="kun lab">
-        <FlaskStage run={run} onReveal={() => setWatching(false)} />
+        <FlaskStage lang={lang} pair={shown && !result.special ? chosen.map((item) => item.id) : null} run={run} onReveal={() => setWatching(false)} />
         <section className="kun-panel">
           <header className="kun-head">
             <h1>{t.title}</h1>

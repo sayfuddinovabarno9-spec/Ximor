@@ -24,7 +24,7 @@ export async function makeReactionCard({ reaction, number, correct, streak, t })
   canvas.width = 1080;
   canvas.height = 1350;
   const ctx = canvas.getContext('2d');
-  const photo = await loadImage(`/kun/${reaction.id}-start.jpg`);
+  const photo = await loadImage(reaction.before || `/kun/${reaction.id}-start.jpg`);
   ctx.fillStyle = '#dcdee3';
   ctx.fillRect(0, 0, 1080, 1350);
   const scale = Math.max(1080 / photo.width, 1350 / photo.height);

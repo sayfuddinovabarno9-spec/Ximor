@@ -3,8 +3,11 @@ import Layout from '../components/Layout';
 import { useLanguage } from '../context/LanguageContext';
 import { REACTIONS, TEXT } from '../utils/dailyReactions';
 import { makeReactionCard } from '../utils/reactionCard';
+import { ION_TEXT } from '../utils/ionScene';
+import IonStage from '../components/IonStage';
 import copyToClipboard from '../utils/copyToClipboard';
 import '../daily-reaction.css';
+import '../ions.css';
 
 const STORE = 'kun_reaksiyasi';
 const load = () => {
@@ -25,7 +28,8 @@ const streakOf = (answers) => {
   return count;
 };
 
-function Flask({ reaction, playing, onReveal, runId, finished }) {
+function Flask({ reaction, playing, onReveal, runId, finished, lang }) {
+  const [ions, setIons] = useState(false);
   const video = useRef(null);
   const done = useRef(false);
 
@@ -46,14 +50,16 @@ function Flask({ reaction, playing, onReveal, runId, finished }) {
   };
   return (
     <div className="kun-stage">
-      <img alt="" className={finished && !playing ? 'is-on' : ''} src={`/kun/${reaction.id}-end.jpg`} />
+      <img alt="" className={finished && !playing ? 'is-on' : ''} src={reaction.after || `/kun/${reaction.id}-end.jpg`} />
       <video
         className={finished && !playing ? '' : 'is-on'}
-        muted playsInline poster={`/kun/${reaction.id}-start.jpg`} preload="auto" ref={video}
-        src={`/kun/${reaction.id}.mp4`}
+        muted playsInline poster={reaction.before || `/kun/${reaction.id}-start.jpg`} preload="auto" ref={video}
+        src={reaction.clip || `/kun/${reaction.id}.mp4`}
         onEnded={reveal} onError={reveal}
         onTimeUpdate={(event) => event.currentTarget.currentTime >= reaction.reveal && reveal()}
       />
+      {finished && !ions && <button className="ion-open" onClick={() => setIons(true)} type="button">{ION_TEXT[lang].open}</button>}
+      {finished && ions && <IonStage lang={lang} onClose={() => setIons(false)} pair={[reaction.flask, reaction.added]} />}
     </div>
   );
 }
@@ -134,12 +140,14 @@ export default function DailyReactionPage({ theme, onThemeToggle }) {
     <Layout onThemeToggle={onThemeToggle} theme={theme}>
       <main className="kun">
         <Flask
-          finished={showResult} key={reaction.id} playing={playing} reaction={reaction} runId={runId}
+          finished={showResult} key={`${reaction.id}${runId}`} lang={TEXT[language] ? language : 'uz'} playing={playing} reaction={reaction} runId={runId}
           onReveal={() => setPhase('result')}
         />
         <section className="kun-panel">
           <header className="kun-head">
             <h1>{t.title}</h1>
+            <span className="lab-count">{index + 1} / {REACTIONS.length}</span>
+          </header>
             <div aria-label={`${t.day} ${index + 1} / ${REACTIONS.length}`} className="kun-days">
               {REACTIONS.map((item, i) => {
                 const given = answers[item.id];
@@ -153,7 +161,6 @@ export default function DailyReactionPage({ theme, onThemeToggle }) {
                 );
               })}
             </div>
-          </header>
 
           <div className="kun-formula">
             <div><strong><Formula text={reaction.flask} /></strong><span>{reaction.flaskName[language] || reaction.flaskName.uz}</span></div>
@@ -181,7 +188,7 @@ export default function DailyReactionPage({ theme, onThemeToggle }) {
                 {correct && streak > 1 && <span>{t.streak}: {streak}</span>}
               </p>
               <p className="kun-answer">{reaction.done[language] || reaction.done.uz}</p>
-              <p className="kun-equation"><Formula text={reaction.equation} /></p>
+              {reaction.equation && <p className="kun-equation"><Formula text={reaction.equation} /></p>}
               <p className="kun-why">{reaction.why[language] || reaction.why.uz}{reaction.sped && <small> {t.sped}</small>}</p>
               <div className="kun-actions">
                 {index < REACTIONS.length - 1
