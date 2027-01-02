@@ -86,18 +86,95 @@ export const LAB_TEXT = {
     title: 'Kolbada nima?', intro: "Kolbada rangsiz eritma bor. Reaktiv qo'shing, natijani kuzating va moddani toping.", add: "Nima qo'shamiz?", tests: 'Sinovlar', watching: 'Kuzating…',
     guess: 'Javob berish', which: 'Kolbada qaysi modda?', back: 'Yana sinab ko\'rish', right: 'Topdingiz', wrong: 'Bu emas', was: 'Kolbada edi:', used: 'Sinovlar soni', best: 'Eng yaxshi natija',
     again: 'Yangi kolba', show: 'Javobni ko\'rsatish', shown: 'Javob', none: 'reaksiya ketmaydi', penalty: "Noto'g'ri javob bitta sinov hisoblanadi.", note: 'Har safar kolbaga yangi namuna olinadi.',
+    daily: 'Kun kolbasi', free: 'Mashq', tomorrow: 'Yangi kolba yarim tunda (Toshkent vaqti)', streak: 'Ketma-ket kunlar', share: "Do'stlarga yuborish", copied: 'Nusxalandi', train: 'Mashq qilish', shareText: 'Sinovlar', shareLost: 'Javob topilmadi',
     missed: 'Kuzatuvlaringiz bu moddaga mos kelmaydi.', unsure: 'Mos keladi, lekin kolbada boshqa modda.',
   },
   ru: {
     title: 'Что в колбе?', intro: 'В колбе бесцветный раствор. Добавляйте реактивы, смотрите, что происходит, и угадайте вещество.', add: 'Что добавим?', tests: 'Пробы', watching: 'Смотрите…',
     guess: 'Назвать вещество', which: 'Какое вещество в колбе?', back: 'Ещё проба', right: 'Верно', wrong: 'Не оно', was: 'В колбе было:', used: 'Проб', best: 'Лучший результат',
     again: 'Новая колба', show: 'Показать ответ', shown: 'Ответ', none: 'реакции нет', penalty: 'Неверный ответ считается за одну пробу.', note: 'Для каждой пробы берём новую порцию раствора.',
+    daily: 'Колба дня', free: 'Тренировка', tomorrow: 'Новая колба в полночь по Ташкенту', streak: 'Дней подряд', share: 'Отправить друзьям', copied: 'Скопировано', train: 'Потренироваться', shareText: 'Проб', shareLost: 'Ответ не найден',
     missed: 'Это вещество не подходит к вашим наблюдениям.', unsure: 'К наблюдениям подходит, но в колбе другое.',
   },
   en: {
     title: 'What is in the flask?', intro: 'The flask holds a colourless solution. Add reagents, watch what happens and name the substance.', add: 'What shall we add?', tests: 'Tests', watching: 'Watch…',
     guess: 'Name the substance', which: 'Which substance is in the flask?', back: 'One more test', right: 'Correct', wrong: 'Not this one', was: 'In the flask:', used: 'Tests used', best: 'Best result',
     again: 'New flask', show: 'Show the answer', shown: 'Answer', none: 'no reaction', penalty: 'A wrong answer counts as one test.', note: 'Every test uses a fresh portion of the solution.',
+    daily: 'Flask of the day', free: 'Practice', tomorrow: 'New flask at midnight, Tashkent time', streak: 'Days in a row', share: 'Send to friends', copied: 'Copied', train: 'Practise', shareText: 'Tests', shareLost: 'Not solved',
     missed: 'This one does not match what you saw.', unsure: 'It matches what you saw, but the flask holds another one.',
   },
 };
+
+// What two solutions look like together, whichever one is added.
+export function mixAny(a, b) {
+  const one = mix(a, b);
+  const two = mix(b, a);
+  return one.equation || one.effect !== 'clear' ? one : two;
+}
+// ↓ a solid forms, ↑ gas comes off.
+export const SIGN = {
+  gas: '↑', white: '↓', yellow: '↓', pale: '↓', brown: '↓', blue: '↓', rust: '↓', black: '↓', whiteblue: '↓', whiteyellow: '↓', cui: '↓',
+  whitegas: '↓↑', tealgas: '↓↑', rustgas: '↓↑',
+};
+
+// Squares for the message sent to friends: colours only, so nothing is given away.
+export const SQUARE = {
+  clear: '▫️', bluetint: '🔹', yellowtint: '🔸', gas: '🫧', white: '⬜', yellow: '🟨', pale: '🟨', brown: '🟫', blue: '🟦', rust: '🟧', black: '⬛',
+  whiteblue: '⬜', whiteyellow: '⬜', cui: '🟫', iodine: '🟫', red: '🟥', whitegas: '⬜', tealgas: '🟩', rustgas: '🟧',
+};
+
+// --- Flask of the day: the same one for everybody, changing at midnight in Tashkent.
+const DAY = 86400000;
+const FIRST_DAY = Date.UTC(2027, 0, 3) / DAY; // flask no. 1
+export const today = (now = Date.now()) => Math.floor((now + 5 * 3600000) / DAY) - FIRST_DAY + 1;
+const random = (seed) => {
+  let state = (seed * 2654435761) >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let x = Math.imul(state ^ (state >>> 15), 1 | state);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+};
+const shuffled = (list, next) => {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(next() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+};
+// Every ten days all ten substances come up once, and none comes up two days running.
+export function dailyFlask(day) {
+  const size = HIDDEN.length;
+  let list = [];
+  for (let index = 0; index <= Math.floor((day - 1) / size); index += 1) {
+    const next = shuffled(HIDDEN, random(index + 11));
+    if (next[0] === list.at(-1)) next.push(next.shift());
+    list = next;
+  }
+  return list[(day - 1) % size];
+}
+
+// --- Unlabelled flasks: a set is fair only if the mixtures allow exactly one answer.
+const isColoured = (id) => Boolean(SOLUTIONS.find((item) => item.id === id).coloured);
+export function answersFor(flasks) {
+  const found = [];
+  const place = (order) => {
+    const at = order.length;
+    if (at === flasks.length) { found.push(order); return; }
+    for (const id of flasks) {
+      if (order.includes(id) || isColoured(id) !== isColoured(flasks[at])) continue;
+      if (order.every((other, i) => mixAny(other, id).effect === mixAny(flasks[i], flasks[at]).effect)) place([...order, id]);
+    }
+  };
+  place([]);
+  return found.length;
+}
+export function newSet(size) {
+  for (;;) {
+    const flasks = shuffled(SOLUTIONS.map((item) => item.id), Math.random).slice(0, size);
+    // There is no clip of the two coloured solutions together.
+    if (flasks.filter(isColoured).length < 2 && answersFor(flasks) === 1) return flasks;
+  }
+}

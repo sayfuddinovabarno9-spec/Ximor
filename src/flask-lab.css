@@ -58,3 +58,55 @@
 .lab-table tbody th { padding: 7px 0; font-weight: 600; text-align: left; }
 .lab-table tbody td { padding: 7px 0 7px 12px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .lab-table tbody tr { border-top: 1px solid var(--line-strong); }
+.lab-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface-soft); }
+.lab-tabs.is-three { grid-template-columns: repeat(3, 1fr); }
+.lab-tabs button { min-height: 40px; padding: 6px 8px; border: 0; border-radius: 10px; background: none; color: var(--muted); font: 600 15px/1.2 var(--font-sans); cursor: pointer; }
+.lab-tabs button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(20, 28, 50, .14); }
+.lab-tabs button:disabled { cursor: default; }
+.kun-actions .is-wide { grid-column: 1 / -1; }
+.lab-given { margin: 0; font-size: 16px; line-height: 1.5; color: var(--text); }
+.lab-given span { color: var(--subtle); }
+.lab-given sub, .lab-key sub { font-size: .68em; line-height: 0; vertical-align: -.22em; }
+.lab-hint b { color: var(--text); }
+.lab-grid { display: grid; grid-template-columns: 22px repeat(var(--n), minmax(0, 1fr)); gap: 6px; align-items: center; max-width: 440px; }
+.lab-grid > b { text-align: center; font-size: 15px; color: var(--muted); }
+.lab-grid > i { aspect-ratio: 1.15; border-radius: 10px; background: var(--surface-soft); }
+.lab-grid button { aspect-ratio: 1.15; min-width: 0; padding: 0; border: 1.5px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--text); font: 700 19px/1 var(--font-sans); cursor: pointer; }
+.lab-grid button.is-open { outline: 3px solid var(--primary); outline-offset: 0; }
+.lab-grid button:disabled { cursor: default; }
+.lab-names { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.lab-names label, .lab-key p { display: flex; align-items: center; gap: 10px; }
+.lab-names label > span, .lab-key span { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--surface-soft); color: var(--text); font-size: 14px; font-weight: 600; }
+.lab-names select { flex: 1; min-width: 0; min-height: 46px; padding: 8px 10px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--text); font: 600 16px/1.2 var(--font-sans); }
+.lab-key { display: grid; gap: 8px; }
+.lab-key p { color: var(--muted); font-size: 16px; }
+.lab-key b { min-width: 72px; color: var(--text); }
+.games { max-width: 1080px; margin: 0 auto; padding: 28px 20px 96px; color: var(--text); }
+.games h1 { margin: 0; font-size: 32px; line-height: 1.15; letter-spacing: -.02em; }
+.games > p { margin: 8px 0 22px; font-size: 17px; color: var(--muted); }
+.games-list { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.games-list a { display: grid; grid-template-columns: 42% minmax(0, 1fr); align-items: center; overflow: hidden; border-radius: 20px; background: var(--surface); box-shadow: var(--bubble-shadow); color: inherit; text-decoration: none; }
+.games-list img { width: 100%; height: 100%; aspect-ratio: 1; object-fit: cover; object-position: 50% 68%; display: block; }
+.games-list div { padding: 18px 20px; }
+.games-list h2 { margin: 0; font-size: 21px; line-height: 1.2; letter-spacing: -.01em; }
+.games-list small { margin-left: 8px; font-size: 15px; font-weight: 500; color: var(--subtle); }
+.games-list p { margin: 6px 0 0; font-size: 15px; line-height: 1.4; color: var(--muted); }
+.games-list a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (hover: hover) { .games-list a:hover h2 { color: var(--primary); } .lab-grid button:enabled:hover { border-color: var(--primary); } }
+@media (max-width: 860px) {
+  .games { padding: 18px 10px 110px; }
+  .games h1 { font-size: 26px; padding: 0 4px; }
+  .games > p { margin: 6px 0 16px; padding: 0 4px; font-size: 16px; }
+  .games-list { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .games-list a { grid-template-columns: 118px minmax(0, 1fr); }
+  .games-list div { padding: 12px 14px; }
+  .games-list h2 { font-size: 18px; }
+}
+@media (min-width: 861px) { .is-pinned .kun-stage { position: sticky; top: 84px; } }
+@media (max-width: 860px) {
+  .lab.is-pinned .kun-stage { position: sticky; top: 104px; z-index: 2; aspect-ratio: 1 / .54; }
+  .lab.is-pinned .kun-stage img, .lab.is-pinned .kun-stage video { object-position: 50% 88%; }
+}
+/* The site hides sideways overflow on these two, which would stop the flask from staying in view. */
+.app:has(.is-pinned) { overflow: clip visible; }
+body:has(.is-pinned) { overflow: visible; }

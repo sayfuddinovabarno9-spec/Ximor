@@ -1,0 +1,47 @@
+import { useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import Layout from '../components/Layout';
+import { useLanguage } from '../context/LanguageContext';
+import { today } from '../utils/flaskLab';
+import '../flask-lab.css';
+
+const TEXT = {
+  uz: {
+    title: "Kimyo o'yinlari", intro: "Reaksiyalarni yodlamang, o'zingiz sinab ko'ring.",
+    kolba: ['Kolbada nima?', "Har kuni bitta noma'lum modda. Reaktiv qo'shib, uni toping."], yorliqsiz: ['Yorliqsiz kolbalar', "Olimpiada masalasi: kolbalarni faqat o'zaro aralashtiring."],
+    laboratoriya: ['Laboratoriya', 'Ikki moddani grammlari bilan aralashtiring.'], kun: ["Nima bo'ladi?", 'Uchta reaksiya: natijani oldindan ayting.'],
+  },
+  ru: {
+    title: 'Игры по химии', intro: 'Не зубрите реакции, попробуйте их сами.',
+    kolba: ['Что в колбе?', 'Каждый день одно неизвестное вещество. Добавляйте реактивы и найдите его.'], yorliqsiz: ['Без этикеток', 'Олимпиадная задача: смешивайте колбы только между собой.'],
+    laboratoriya: ['Лаборатория', 'Смешайте два вещества и посчитайте граммы.'], kun: ['Что произойдёт?', 'Три реакции: угадайте результат заранее.'],
+  },
+  en: {
+    title: 'Chemistry games', intro: 'Do not memorise reactions, try them yourself.',
+    kolba: ['What is in the flask?', 'One unknown substance every day. Add reagents and find it.'], yorliqsiz: ['Unlabelled flasks', 'An olympiad problem: mix the flasks only with each other.'],
+    laboratoriya: ['Laboratory', 'Mix two substances and work out the grams.'], kun: ['What will happen?', 'Three reactions: predict the result.'],
+  },
+};
+const GAMES = [['kolba', '/kolba/red-end.jpg'], ['yorliqsiz', '/kolba/whiteblue-end.jpg'], ['laboratoriya', '/kolba/tealgas-end.jpg'], ['kun', '/kun/cu-end.jpg']];
+
+export default function GamesPage({ theme, onThemeToggle }) {
+  const { language } = useLanguage();
+  const t = TEXT[language] || TEXT.uz;
+  useEffect(() => { document.title = `${t.title} — ChOUZ Team`; }, [t]);
+  return (
+    <Layout onThemeToggle={onThemeToggle} theme={theme}>
+      <main className="games">
+        <h1>{t.title}</h1>
+        <p>{t.intro}</p>
+        <div className="games-list">
+          {GAMES.map(([id, image]) => (
+            <Link key={id} to={`/${id}`}>
+              <img alt="" src={image} />
+              <div><h2>{t[id][0]}{id === 'kolba' && <small>#{today()}</small>}</h2><p>{t[id][1]}</p></div>
+            </Link>
+          ))}
+        </div>
+      </main>
+    </Layout>
+  );
+}
