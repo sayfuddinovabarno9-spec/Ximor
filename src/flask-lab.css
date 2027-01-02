@@ -110,3 +110,4 @@
 /* The site hides sideways overflow on these two, which would stop the flask from staying in view. */
 .app:has(.is-pinned) { overflow: clip visible; }
 body:has(.is-pinned) { overflow: visible; }
+@media (min-width: 861px) { .games-list .is-wide { grid-column: 1 / -1; grid-template-columns: 30% minmax(0, 1fr); } .games-list .is-wide img { aspect-ratio: 1.5; } .games-list .is-wide h2 { font-size: 28px; } .games-list .is-wide p { font-size: 17px; } }

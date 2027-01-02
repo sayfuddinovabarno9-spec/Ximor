@@ -311,6 +311,32 @@ async function initSchema() {
       next_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       locked_until TIMESTAMPTZ
     );
+
+    CREATE TABLE IF NOT EXISTS battle_rooms (
+      code       TEXT PRIMARY KEY,
+      host_hash  TEXT    NOT NULL,
+      size       INTEGER NOT NULL,
+      minutes    INTEGER NOT NULL,
+      state      TEXT    NOT NULL DEFAULT 'lobby',
+      round      INTEGER NOT NULL DEFAULT 0,
+      flasks     JSONB,
+      started_at TIMESTAMPTZ,
+      ends_at    TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS battle_players (
+      id         SERIAL PRIMARY KEY,
+      code       TEXT    NOT NULL REFERENCES battle_rooms(code) ON DELETE CASCADE,
+      token_hash TEXT    NOT NULL,
+      name       TEXT    NOT NULL,
+      points     INTEGER NOT NULL DEFAULT 0,
+      won        INTEGER NOT NULL DEFAULT 0,
+      tests      JSONB   NOT NULL DEFAULT '[]',
+      fails      INTEGER NOT NULL DEFAULT 0,
+      solved_ms  INTEGER
+    );
+    CREATE INDEX IF NOT EXISTS battle_players_code ON battle_players (code);
   `);
 
   await initEvents();

@@ -13,6 +13,7 @@ const eventsRoutes         = require('./routes/events');
 const adminRoutes          = require('./routes/admin');
 const messagesRoutes       = require('./routes/messages');
 const imagesRoutes         = require('./routes/images');
+const battleRoutes         = require('./routes/battle');
 
 const app  = express();
 
@@ -62,6 +63,7 @@ app.use('/api/events',        eventsRoutes);
 app.use('/api/admin',         adminRoutes);
 app.use('/api/messages',      messagesRoutes);
 app.use('/api/images',        imagesRoutes);
+app.use('/api/battle',        battleRoutes);
 
 app.get('/api/health', async (_req, res) => {
   const ready = await db.pool.query('SELECT 1').then(() => true, () => false);

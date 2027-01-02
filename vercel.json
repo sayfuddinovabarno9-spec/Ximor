@@ -6,7 +6,7 @@
   "outputDirectory": "dist",
   "regions": ["fra1"],
   "functions": {
-    "api/index.js": { "maxDuration": 120 }
+    "api/index.js": { "maxDuration": 120, "includeFiles": "src/utils/flaskLab.mjs" }
   },
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/index" },
